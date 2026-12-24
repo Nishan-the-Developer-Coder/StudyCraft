@@ -11,12 +11,8 @@ An offline-ready, interactive educational study studio for **Classes 1 to 8** pa
   - **2 Sample Quizzes**: *Class 5 General Science* (8 MCQs) and *Class 6 Mental Ability and Math* (8 MCQs).
   - **2 Interactive Study Websites**: *PhET Interactive Simulations* and *GeoGebra*, complete with step-by-step interaction guides.
 - **Role-Based Dashboards**:
-  - **Student Dashboard**: Color-coded subject cards (Mathematics, Physics, Chemistry, Biology, History, Geography), difficulty selector (Easy 30s, Medium 20s, Hard 12s), timed MCQ gameplay with live points/accuracy/streak tracking, Join Class via 6-character code, custom live SVG avatar builder, and curated Interactions directory.
+  - **Student Dashboard**: Colour-coded subject cards (Mathematics, Physics, Chemistry, Biology, History, Geography), difficulty selector (Easy 30s, Medium 20s, Hard 12s), timed MCQ gameplay with live points/accuracy/streak tracking, Join Class via 6-character code, custom live SVG avatar builder, and curated Interactions directory.
   - **Teacher Dashboard**: Create classes with auto-generated unique 6-character Join Codes, assign quizzes to classes, view joined students and stats, build custom MCQ quizzes with a two-column editor, and browse/clone/assign from the Template Library.
-  - **Admin Dashboard** *(stealth entry)*: Log in via the Teacher tab using the stored Admin credentials (default on first run: `Admin_Teacher` / `Admin@123`). First-time login prompts for a custom Admin Name and Password. Manage all quizzes, interactive websites, and Admin profile, and switch into pure **Teacher Demo Mode** or **Student Demo Mode**.
-- **Pure Demo Mode Return Controls**:
-  - **Desktop / Keyboard**: Press `Ctrl + A` silently to return to the Admin Dashboard.
-  - **Phones / Touchscreens**: Tap the **StudyCraft** logo **5 times quickly** (within 2.5 seconds) or **press and hold** it for ~1 second to return silently.
 
 ## Getting Started
 
