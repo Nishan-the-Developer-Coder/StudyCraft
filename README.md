@@ -35,25 +35,40 @@ To create a production build:
 npm run build
 ```
 
+## Deploy to GitHub Pages
+
+This project includes `.github/workflows/deploy.yml` and sets `base: '/StudyCraft/'` in `vite.config.ts` so it deploys cleanly to `https://<username>.github.io/StudyCraft/`.
+
+1. Push this repository to GitHub on the `main` branch.
+2. In your GitHub repository, open **Settings → Pages**.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. Wait for the **Deploy StudyCraft Neo to GitHub Pages** workflow in the **Actions** tab to finish (or run it manually via **Run workflow**).
+5. Your site will be live at `https://<username>.github.io/StudyCraft/`.
+6. **For Google Sign-In / Firestore Sync / Drive / Classroom**: In Firebase Console (**Authentication → Settings → Authorized domains**), add `<username>.github.io`. Also add your GitHub Pages URL as an authorized JavaScript origin in Google Cloud Console (**APIs & Services → Credentials → OAuth 2.0 Client IDs**).
+
 ## Project Structure
 
 ```text
 .
-├── index.html          # Complete self-contained application (CSS + SVG + JS)
-├── metadata.json       # App metadata
-├── package.json        # Optional Vite dev/build scripts
-├── README.md           # Project overview and usage guide
-├── CONTRIBUTING.md     # Guidelines for contributors
-└── LICENSE             # MIT License
+├── .github/workflows/deploy.yml  # Automatic GitHub Pages deploy
+├── index.html                    # Main application (HTML + CSS + SVG + JS)
+├── src/cloudBridge.ts            # Firebase Firestore, Drive & Classroom bridge
+├── firebase-applet-config.json   # Public Firebase project config
+├── firestore.rules               # Firestore security rules
+├── vite.config.ts                # Vite static build config (base: '/StudyCraft/')
+├── package.json                  # Minimal dependencies (Firebase + Vite + TS/ESLint)
+├── metadata.json                 # App metadata
+├── README.md                     # Project overview and usage guide
+├── CONTRIBUTING.md               # Guidelines for contributors
+└── LICENSE                       # MIT License
 ```
 
 ## Data & Privacy
 
-- All data is stored locally in your browser's `localStorage` under the key `studycraft_neo_data_v1`.
-- No data is sent to any external server.
-- To reset all data to its default state, clear site data in your browser or run `localStorage.removeItem('studycraft_neo_data_v1')` in the browser console and refresh.
-
-> **Note**: Because credentials and app data are stored client-side in `localStorage` for offline use, StudyCraft Neo is best suited for local study, classroom demos, and personal projects rather than high-security production deployments.
+- Offline data is stored locally in your browser's `localStorage` under `studycraft_neo_data_v1`.
+- When signed in with Google, data syncs across devices through Firebase Firestore.
+- OAuth access tokens for Google Drive and Classroom stay in memory only and are never saved to `localStorage`.
+- To reset local data to its default state, clear site data in your browser or run `localStorage.removeItem('studycraft_neo_data_v1')` in the browser console and refresh.
 
 ## Contributing
 

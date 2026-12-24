@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user display metadata for StudyCraft Neo cloud sync.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "updatedAt"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Curriculum template or teacher-created multiple-choice quiz.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subject": {
+          "type": "string",
+          "enum": ["Mathematics", "Physics", "Chemistry", "Biology", "History", "Geography", "General Science", "Mental Ability"]
+        },
+        "standard": { "type": "integer" },
+        "owner": { "type": "string", "enum": ["admin", "teacher"] },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "isTemplate": { "type": "boolean" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "subject", "standard", "owner", "ownerName", "ownerUid", "isTemplate", "questions", "createdAt", "updatedAt"]
+    },
+    "Interaction": {
+      "title": "Interaction",
+      "description": "Curated interactive study website synced to students.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "url": { "type": "string", "minLength": 8, "maxLength": 500, "pattern": "^https?://.+" },
+        "instructions": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "visibility": { "type": "string", "enum": ["shared"] },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "url", "instructions", "visibility", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "ClassroomGroup": {
+      "title": "ClassroomGroup",
+      "description": "Teacher-created class with unique 6-character join code and assigned quiz IDs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "standard": { "type": "integer" },
+        "joinCode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[A-Z0-9]{6}$" },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "visibility": { "type": "string", "enum": ["shared"] },
+        "assignedQuizIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "standard", "joinCode", "teacherName", "ownerUid", "visibility", "assignedQuizIds", "createdAt", "updatedAt"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Teacher request to publish a quiz or website to the shared library.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["quiz", "website", "note"] },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "quizId": { "type": "string", "maxLength": 128 },
+        "quizTitle": { "type": "string", "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 40 },
+        "standard": { "type": "integer" },
+        "questions": { "type": "array" },
+        "siteName": { "type": "string", "maxLength": 120 },
+        "siteUrl": { "type": "string", "maxLength": 500 },
+        "instructions": { "type": "string", "maxLength": 1500 },
+        "noteId": { "type": "string", "maxLength": 128 },
+        "noteTitle": { "type": "string", "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 4000 },
+        "definitions": { "type": "array" },
+        "flashcards": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "teacherName", "ownerUid", "status", "adminNote", "createdAt", "updatedAt"]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Topic summary, key definitions, and flip-card flashcards scoped by class (1-8).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subject": {
+          "type": "string",
+          "enum": ["Mathematics", "Physics", "Chemistry", "Biology", "History", "Geography", "General Science", "Mental Ability"]
+        },
+        "standard": { "type": "integer" },
+        "owner": { "type": "string", "enum": ["admin", "teacher"] },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "isTemplate": { "type": "boolean" },
+        "summary": { "type": "string", "maxLength": 4000 },
+        "definitions": { "type": "array" },
+        "flashcards": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "subject", "standard", "owner", "ownerName", "ownerUid", "isTemplate", "summary", "definitions", "flashcards", "createdAt", "updatedAt"]
+    },
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Student progress profile locked to the initially selected class (standard 1-8).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "standard": { "type": "integer" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "avatar": { "type": "object" },
+        "joinedClassCodes": { "type": "array" },
+        "points": { "type": "integer" },
+        "totalAnswered": { "type": "integer" },
+        "totalCorrect": { "type": "integer" },
+        "currentStreak": { "type": "integer" },
+        "bestStreak": { "type": "integer" },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "quizHistory": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "standard", "ownerUid", "avatar", "joinedClassCodes", "points", "totalAnswered", "totalCorrect", "currentStreak", "bestStreak", "difficulty", "quizHistory", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Per-user display metadata for cloud sync (no PII stored)."
+    },
+    "/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/Quiz" },
+      "description": "Curriculum template quizzes and teacher-created quizzes."
+    },
+    "/interactions/{siteId}": {
+      "schema": { "$ref": "#/entities/Interaction" },
+      "description": "Shared interactive study websites shown to students."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/ClassroomGroup" },
+      "description": "Teacher-created classes with 6-character join codes."
+    },
+    "/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/Submission" },
+      "description": "Teacher upload requests awaiting admin approval."
+    },
+    "/students/{studentKey}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Student progress profiles locked to their initial class."
+    },
+    "/studyNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Curriculum template and teacher-created study notes with definitions and flashcards."
+    }
+  }
+}

@@ -1,0 +1,425 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------
+    // Hardened Global Helpers
+    // -----------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'nishansinghagomunda@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSubject(subj) {
+      return subj is string && subj in [
+        'Mathematics', 'Physics', 'Chemistry', 'Biology',
+        'History', 'Geography', 'General Science', 'Mental Ability'
+      ];
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 500 && url.matches('^https?://.+');
+    }
+
+    function isValidQuizQuestions(qs) {
+      return qs is list && qs.size() >= 1 && qs.size() <= 50 &&
+        qs[0] is map &&
+        qs[0].keys().hasAll(['text', 'options', 'correctIndex']) &&
+        qs[0].keys().hasOnly(['text', 'options', 'correctIndex', 'explanation']) &&
+        qs[0].text is string && qs[0].text.size() >= 1 && qs[0].text.size() <= 500 &&
+        qs[0].options is list && qs[0].options.size() == 4 &&
+        qs[0].options[0] is string &&
+        qs[0].correctIndex is int && qs[0].correctIndex >= 0 && qs[0].correctIndex <= 3 &&
+        (!('explanation' in qs[0]) || (qs[0].explanation is string && qs[0].explanation.size() <= 1000));
+    }
+
+    function isValidDefinitions(defs) {
+      return defs is list && defs.size() <= 40 &&
+        (defs.size() == 0 || (
+          defs[0] is map &&
+          defs[0].keys().hasAll(['term', 'definition']) &&
+          defs[0].keys().hasOnly(['term', 'definition']) &&
+          defs[0].term is string && defs[0].term.size() >= 1 && defs[0].term.size() <= 120 &&
+          defs[0].definition is string && defs[0].definition.size() >= 1 && defs[0].definition.size() <= 600
+        ));
+    }
+
+    function isValidFlashcards(cards) {
+      return cards is list && cards.size() <= 50 &&
+        (cards.size() == 0 || (
+          cards[0] is map &&
+          cards[0].keys().hasAll(['front', 'back']) &&
+          cards[0].keys().hasOnly(['front', 'back']) &&
+          cards[0].front is string && cards[0].front.size() >= 1 && cards[0].front.size() <= 400 &&
+          cards[0].back is string && cards[0].back.size() >= 1 && cards[0].back.size() <= 600
+        ));
+    }
+
+    // -----------------------------------------------------------------
+    // Validation Blueprints
+    // -----------------------------------------------------------------
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'updatedAt']) &&
+        data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidQuiz(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'subject', 'standard', 'owner', 'ownerName',
+          'ownerUid', 'isTemplate', 'questions', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'subject', 'standard', 'owner', 'ownerName',
+          'ownerUid', 'isTemplate', 'questions', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        isValidSubject(data.subject) &&
+        data.standard is int && data.standard >= 1 && data.standard <= 8 &&
+        data.owner is string && data.owner in ['admin', 'teacher'] &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.isTemplate is bool &&
+        isValidQuizQuestions(data.questions) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidInteraction(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'url', 'instructions', 'visibility', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'url', 'instructions', 'visibility', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidHttpUrl(data.url) &&
+        data.instructions is string && data.instructions.size() >= 1 && data.instructions.size() <= 1500 &&
+        data.visibility == 'shared' &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidClassGroup(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'standard', 'joinCode', 'teacherName',
+          'ownerUid', 'visibility', 'assignedQuizIds', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'standard', 'joinCode', 'teacherName',
+          'ownerUid', 'visibility', 'assignedQuizIds', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.standard is int && data.standard >= 1 && data.standard <= 8 &&
+        data.joinCode is string && data.joinCode.matches('^[A-Z0-9]{6}$') &&
+        data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 80 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.visibility == 'shared' &&
+        data.assignedQuizIds is list && data.assignedQuizIds.size() <= 50 &&
+        (data.assignedQuizIds.size() == 0 || data.assignedQuizIds[0] is string) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidStudyNote(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'subject', 'standard', 'owner', 'ownerName',
+          'ownerUid', 'isTemplate', 'summary', 'definitions', 'flashcards',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'title', 'subject', 'standard', 'owner', 'ownerName',
+          'ownerUid', 'isTemplate', 'summary', 'definitions', 'flashcards',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        isValidSubject(data.subject) &&
+        data.standard is int && data.standard >= 1 && data.standard <= 8 &&
+        data.owner is string && data.owner in ['admin', 'teacher'] &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.isTemplate is bool &&
+        data.summary is string && data.summary.size() <= 4000 &&
+        isValidDefinitions(data.definitions) &&
+        isValidFlashcards(data.flashcards) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'id', 'type', 'teacherName', 'ownerUid', 'status', 'adminNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'type', 'teacherName', 'ownerUid', 'status', 'adminNote',
+          'quizId', 'quizTitle', 'subject', 'standard', 'questions',
+          'siteName', 'siteUrl', 'instructions',
+          'noteId', 'noteTitle', 'summary', 'definitions', 'flashcards',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.type is string && data.type in ['quiz', 'website', 'note'] &&
+        data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 80 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.status is string && data.status in ['pending', 'approved', 'rejected'] &&
+        data.adminNote is string && data.adminNote.size() <= 400 &&
+        (!('quizId' in data) || (data.quizId is string && data.quizId.size() <= 128)) &&
+        (!('quizTitle' in data) || (data.quizTitle is string && data.quizTitle.size() <= 120)) &&
+        (!('subject' in data) || (data.subject is string && data.subject.size() <= 40)) &&
+        (!('standard' in data) || (data.standard is int && data.standard >= 1 && data.standard <= 8)) &&
+        (!('questions' in data) || (data.questions is list && data.questions.size() <= 50)) &&
+        (!('siteName' in data) || (data.siteName is string && data.siteName.size() <= 120)) &&
+        (!('siteUrl' in data) || isValidHttpUrl(data.siteUrl)) &&
+        (!('instructions' in data) || (data.instructions is string && data.instructions.size() <= 1500)) &&
+        (!('noteId' in data) || (data.noteId is string && data.noteId.size() <= 128)) &&
+        (!('noteTitle' in data) || (data.noteTitle is string && data.noteTitle.size() <= 120)) &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 4000)) &&
+        (!('definitions' in data) || isValidDefinitions(data.definitions)) &&
+        (!('flashcards' in data) || isValidFlashcards(data.flashcards)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'standard', 'ownerUid', 'avatar', 'joinedClassCodes',
+          'points', 'totalAnswered', 'totalCorrect', 'currentStreak', 'bestStreak',
+          'difficulty', 'quizHistory', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'standard', 'ownerUid', 'avatar', 'joinedClassCodes',
+          'points', 'totalAnswered', 'totalCorrect', 'currentStreak', 'bestStreak',
+          'difficulty', 'quizHistory', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.standard is int && data.standard >= 1 && data.standard <= 8 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.avatar is map && data.avatar.keys().size() <= 12 &&
+        data.joinedClassCodes is list && data.joinedClassCodes.size() <= 30 &&
+        (data.joinedClassCodes.size() == 0 || data.joinedClassCodes[0] is string) &&
+        data.points is int && data.points >= 0 && data.points <= 10000000 &&
+        data.totalAnswered is int && data.totalAnswered >= 0 && data.totalAnswered <= 1000000 &&
+        data.totalCorrect is int && data.totalCorrect >= 0 && data.totalCorrect <= data.totalAnswered &&
+        data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 100000 &&
+        data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 100000 &&
+        data.difficulty is string && data.difficulty in ['easy', 'medium', 'hard'] &&
+        data.quizHistory is list && data.quizHistory.size() <= 30 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // -----------------------------------------------------------------
+    // /admins/{uid} — Read-only bootstrap role check
+    // -----------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // -----------------------------------------------------------------
+    // /users/{userId} — Owner-only non-PII profile metadata
+    // -----------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if false;
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId && isValidUser(incoming());
+      allow update: if isVerified() && isValidId(userId) && request.auth.uid == userId &&
+        isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // -----------------------------------------------------------------
+    // /quizzes/{quizId} — Curriculum templates & teacher quizzes
+    // -----------------------------------------------------------------
+    match /quizzes/{quizId} {
+      allow get: if isVerified() && isValidId(quizId) &&
+        (existing().isTemplate == true || existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() &&
+        (resource.data.isTemplate == true || resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(quizId) && isValidQuiz(incoming()) &&
+        incoming().id == quizId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || (incoming().owner == 'teacher' && incoming().isTemplate == false));
+      allow update: if isVerified() && isValidId(quizId) && isValidQuiz(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subject', 'standard', 'owner', 'ownerName', 'isTemplate', 'questions', 'updatedAt'
+          ])) ||
+          (existing().ownerUid == request.auth.uid &&
+            incoming().owner == existing().owner &&
+            incoming().isTemplate == existing().isTemplate &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subject', 'standard', 'ownerName', 'questions', 'updatedAt'
+            ]))
+        );
+      allow delete: if isVerified() && isValidId(quizId) &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // -----------------------------------------------------------------
+    // /interactions/{siteId} — Shared study websites (Admin-managed)
+    // -----------------------------------------------------------------
+    match /interactions/{siteId} {
+      allow get: if isVerified() && isValidId(siteId) && existing().visibility == 'shared';
+      allow list: if isVerified() && resource.data.visibility == 'shared';
+      allow create: if isAdmin() && isValidId(siteId) && isValidInteraction(incoming()) &&
+        incoming().id == siteId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(siteId) && isValidInteraction(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'url', 'instructions', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(siteId);
+    }
+
+    // -----------------------------------------------------------------
+    // /classes/{classId} — Teacher classes & 6-char Join Codes
+    // -----------------------------------------------------------------
+    match /classes/{classId} {
+      allow get: if isVerified() && isValidId(classId) && existing().visibility == 'shared';
+      allow list: if isVerified() && resource.data.visibility == 'shared';
+      allow create: if isVerified() && isValidId(classId) && isValidClassGroup(incoming()) &&
+        incoming().id == classId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(classId) && isValidClassGroup(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().joinCode == existing().joinCode &&
+        (existing().ownerUid == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'standard', 'teacherName', 'assignedQuizIds', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(classId) &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // -----------------------------------------------------------------
+    // /submissions/{submissionId} — Teacher -> Admin Upload Requests
+    // -----------------------------------------------------------------
+    match /submissions/{submissionId} {
+      allow get: if isVerified() && isValidId(submissionId) &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(submissionId) && isValidSubmission(incoming()) &&
+        incoming().id == submissionId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().adminNote == '' &&
+        incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(submissionId) && isValidSubmission(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().type == existing().type &&
+        isAdmin() &&
+        existing().status == 'pending' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(submissionId) &&
+        (isAdmin() || (existing().ownerUid == request.auth.uid && existing().status == 'pending'));
+    }
+
+    // -----------------------------------------------------------------
+    // /students/{studentKey} — Student profiles (immutable locked standard)
+    // -----------------------------------------------------------------
+    match /students/{studentKey} {
+      allow get: if isVerified() && isValidId(studentKey) &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(studentKey) && isValidStudent(incoming()) &&
+        incoming().id == studentKey &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(studentKey) && isValidStudent(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().standard == existing().standard &&
+        (existing().ownerUid == request.auth.uid || isAdmin()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'avatar', 'joinedClassCodes', 'points', 'totalAnswered',
+          'totalCorrect', 'currentStreak', 'bestStreak', 'difficulty', 'quizHistory', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(studentKey) &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    // -----------------------------------------------------------------
+    // /studyNotes/{noteId} — Topic summaries, definitions & flashcards
+    // -----------------------------------------------------------------
+    match /studyNotes/{noteId} {
+      allow get: if isVerified() && isValidId(noteId) &&
+        (existing().isTemplate == true || existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() &&
+        (resource.data.isTemplate == true || resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(noteId) && isValidStudyNote(incoming()) &&
+        incoming().id == noteId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || (incoming().owner == 'teacher' && incoming().isTemplate == false));
+      allow update: if isVerified() && isValidId(noteId) && isValidStudyNote(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'subject', 'standard', 'owner', 'ownerName', 'isTemplate',
+            'summary', 'definitions', 'flashcards', 'updatedAt'
+          ])) ||
+          (existing().ownerUid == request.auth.uid &&
+            incoming().owner == existing().owner &&
+            incoming().isTemplate == existing().isTemplate &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'subject', 'standard', 'ownerName',
+              'summary', 'definitions', 'flashcards', 'updatedAt'
+            ]))
+        );
+      allow delete: if isVerified() && isValidId(noteId) &&
+        (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+  }
+}
