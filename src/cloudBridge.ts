@@ -1,9 +1,12 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type Auth,
   type User
@@ -12,6 +15,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  enableNetwork,
   getDoc,
   getDocFromServer,
   getDocs,
@@ -254,6 +258,13 @@ let callbacks: CloudSyncCallbacks = {};
 let activeUnsubs: Unsubscribe[] = [];
 let connectionChecked = false;
 let mergedUid: string | null = null;
+let mergeInFlightUid: string | null = null;
+let activeListenerUid: string | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let retryAttempt = 0;
+let networkListenersBound = false;
+let lastLocalState: StudyLocalState | null = null;
+let lastAuthError = '';
 
 // Remote caches for clean merged snapshot pushes
 let templateQuizzesMap: Record<string, StudyQuiz> = {};
@@ -276,13 +287,125 @@ function isUserAdmin(user: User | null): boolean {
   return Boolean(user && user.emailVerified && user.email === ADMIN_EMAIL);
 }
 
-function buildProvider(): GoogleAuthProvider {
+function buildProvider(includeGoogleApis = false): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
-  for (const scope of GOOGLE_SCOPES) {
-    provider.addScope(scope);
+  if (includeGoogleApis) {
+    for (const scope of GOOGLE_SCOPES) {
+      provider.addScope(scope);
+    }
   }
   provider.setCustomParameters({ prompt: 'select_account' });
   return provider;
+}
+
+function describeAuthError(err: unknown): { code: string; message: string; canFallbackRedirect: boolean } {
+  const rawCode = (err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code || '') : '');
+  const rawMsg = err instanceof Error ? err.message : String(err || '');
+  const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+
+  if (rawCode === 'auth/unauthorized-domain' || rawMsg.includes('unauthorized-domain')) {
+    return {
+      code: 'auth/unauthorized-domain',
+      message: `Domain "${host}" is not authorized for Google Sign-In yet. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`,
+      canFallbackRedirect: false
+    };
+  }
+  if (rawCode === 'auth/popup-blocked') {
+    return {
+      code: rawCode,
+      message: 'Sign-in popup was blocked by your browser. Switching to redirect sign-in...',
+      canFallbackRedirect: true
+    };
+  }
+  if (rawCode === 'auth/operation-not-supported-in-this-environment') {
+    return {
+      code: rawCode,
+      message: 'Popup sign-in is not supported in this browser mode. Switching to redirect sign-in...',
+      canFallbackRedirect: true
+    };
+  }
+  if (rawCode === 'auth/popup-closed-by-user' || rawCode === 'auth/cancelled-popup-request') {
+    return {
+      code: rawCode,
+      message: 'Google sign-in window was closed before completing. If it closed automatically, verify "' + host + '" is added under Firebase Authorized domains and allow popups.',
+      canFallbackRedirect: false
+    };
+  }
+  if (rawCode === 'auth/network-request-failed') {
+    return {
+      code: rawCode,
+      message: 'Network unavailable during sign-in. Your work remains saved locally and will sync when you reconnect.',
+      canFallbackRedirect: false
+    };
+  }
+  if (rawCode === 'auth/account-exists-with-different-credential') {
+    return {
+      code: rawCode,
+      message: 'An account already exists with a different sign-in method for this email.',
+      canFallbackRedirect: false
+    };
+  }
+  if (rawCode === 'auth/web-storage-unsupported') {
+    return {
+      code: rawCode,
+      message: 'Browser storage or third-party cookies are blocked. Please enable cookies for this site and try again.',
+      canFallbackRedirect: false
+    };
+  }
+  return {
+    code: rawCode || 'auth/unknown',
+    message: rawMsg || 'Could not complete Google Sign-In. Please try again.',
+    canFallbackRedirect: false
+  };
+}
+
+function isTransientFirestoreError(error: unknown): boolean {
+  const code = (error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code || '') : '');
+  const msg = (error instanceof Error ? error.message : String(error || '')).toLowerCase();
+  if (code === 'unavailable' || code === 'deadline-exceeded' || code === 'resource-exhausted' || code === 'internal' || code === 'unknown' || code === 'aborted') {
+    return true;
+  }
+  return msg.includes('offline') || msg.includes('network') || msg.includes('unavailable') || msg.includes('timeout') || msg.includes('disconnected');
+}
+
+function clearRetryTimer(): void {
+  if (retryTimer !== null) {
+    clearTimeout(retryTimer);
+    retryTimer = null;
+  }
+}
+
+function scheduleListenerReconnect(reason: string): void {
+  if (!currentUser || retryTimer !== null) return;
+  const delays = [2500, 5000, 10000, 20000];
+  const delay = delays[Math.min(retryAttempt, delays.length - 1)];
+  retryAttempt += 1;
+  callbacks.onSyncStatus?.('offline', `${reason} (retrying in ${Math.round(delay / 1000)}s)`);
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    if (!currentUser) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      scheduleListenerReconnect('Offline — local backup active');
+      return;
+    }
+    enableNetwork(db).catch(() => {});
+    startListeners(currentUser, true);
+  }, delay);
+}
+
+function handleSnapshotError(error: unknown, path: string): void {
+  const errMessage = error instanceof Error ? error.message : String(error);
+  console.warn(`Firestore listener notice (${path}):`, errMessage);
+  if (isTransientFirestoreError(error) || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    scheduleListenerReconnect('Connection paused — local backup active');
+    return;
+  }
+  const code = (error && typeof error === 'object' && 'code' in error ? String((error as { code?: unknown }).code || '') : '');
+  if (code === 'permission-denied') {
+    callbacks.onSyncStatus?.('synced', 'Synced (limited access on ' + path + ')');
+    return;
+  }
+  callbacks.onSyncStatus?.('offline', 'Sync reconnecting — local backup active');
 }
 
 function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
@@ -368,6 +491,7 @@ function emitAuthState(): void {
 }
 
 function cleanupListeners(): void {
+  clearRetryTimer();
   for (const unsub of activeUnsubs) {
     try {
       unsub();
@@ -376,6 +500,7 @@ function cleanupListeners(): void {
     }
   }
   activeUnsubs = [];
+  activeListenerUid = null;
   templateQuizzesMap = {};
   ownedQuizzesMap = {};
   templateNotesMap = {};
@@ -444,9 +569,19 @@ function pushCombinedQuizzes(): void {
   callbacks.onRemoteUpdate?.({ quizzes: Array.from(merged.values()) });
 }
 
-function startListeners(user: User): void {
+function startListeners(user: User, force = false): void {
+  if (!force && activeListenerUid === user.uid && activeUnsubs.length > 0) {
+    return;
+  }
   cleanupListeners();
+  activeListenerUid = user.uid;
   const admin = isUserAdmin(user);
+
+  const onHealthy = () => {
+    retryAttempt = 0;
+    clearRetryTimer();
+    callbacks.onSyncStatus?.('synced', 'Synced live');
+  };
 
   // 1. Quizzes: templates + user-owned (or all for admin)
   if (admin) {
@@ -469,9 +604,9 @@ function startListeners(user: User): void {
             else ownedQuizzesMap[d.id] = item;
           });
           pushCombinedQuizzes();
-          callbacks.onSyncStatus?.('synced', 'Synced live');
+          onHealthy();
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'quizzes')
+        (err) => handleSnapshotError(err, 'quizzes')
       )
     );
   } else {
@@ -491,9 +626,9 @@ function startListeners(user: User): void {
             };
           });
           pushCombinedQuizzes();
-          callbacks.onSyncStatus?.('synced', 'Synced live');
+          onHealthy();
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'quizzes')
+        (err) => handleSnapshotError(err, 'quizzes')
       )
     );
 
@@ -513,9 +648,9 @@ function startListeners(user: User): void {
             };
           });
           pushCombinedQuizzes();
-          callbacks.onSyncStatus?.('synced', 'Synced live');
+          onHealthy();
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'quizzes')
+        (err) => handleSnapshotError(err, 'quizzes')
       )
     );
   }
@@ -541,8 +676,9 @@ function startListeners(user: User): void {
           });
         });
         callbacks.onRemoteUpdate?.({ interactions: list });
+        onHealthy();
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'interactions')
+      (err) => handleSnapshotError(err, 'interactions')
     )
   );
 
@@ -565,7 +701,7 @@ function startListeners(user: User): void {
         });
         callbacks.onRemoteUpdate?.({ classes: list });
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'classes')
+      (err) => handleSnapshotError(err, 'classes')
     )
   );
 
@@ -589,7 +725,7 @@ function startListeners(user: User): void {
         });
         callbacks.onRemoteUpdate?.({ submissions: list });
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'submissions')
+      (err) => handleSnapshotError(err, 'submissions')
     )
   );
 
@@ -616,7 +752,7 @@ function startListeners(user: User): void {
         });
         callbacks.onRemoteUpdate?.({ students: map });
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'students')
+      (err) => handleSnapshotError(err, 'students')
     )
   );
 
@@ -644,7 +780,7 @@ function startListeners(user: User): void {
           });
           pushCombinedNotes();
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'studyNotes')
+        (err) => handleSnapshotError(err, 'studyNotes')
       )
     );
   } else {
@@ -667,7 +803,7 @@ function startListeners(user: User): void {
           });
           pushCombinedNotes();
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'studyNotes')
+        (err) => handleSnapshotError(err, 'studyNotes')
       )
     );
 
@@ -690,7 +826,7 @@ function startListeners(user: User): void {
           });
           pushCombinedNotes();
         },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'studyNotes')
+        (err) => handleSnapshotError(err, 'studyNotes')
       )
     );
   }
@@ -1092,85 +1228,110 @@ async function saveStudent(studentKeyRaw: string, student: StudyStudent): Promis
   }
 }
 
-async function syncInitialMerge(localState: StudyLocalState): Promise<void> {
+async function syncInitialMerge(localState: StudyLocalState, force = false): Promise<void> {
   if (!currentUser || !currentUser.emailVerified) return;
-  if (mergedUid === currentUser.uid) return;
-  mergedUid = currentUser.uid;
-  callbacks.onSyncStatus?.('syncing', 'Merging local data...');
+  lastLocalState = localState;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    callbacks.onSyncStatus?.('offline', 'Offline — will merge when back online');
+    return;
+  }
+  if (!force && (mergedUid === currentUser.uid || mergeInFlightUid === currentUser.uid)) return;
+  if (mergeInFlightUid === currentUser.uid) return;
+
+  mergeInFlightUid = currentUser.uid;
+  callbacks.onSyncStatus?.('syncing', 'Syncing local data...');
 
   const admin = isUserAdmin(currentUser);
+  let partialErrorCount = 0;
+
+  const tryStep = async (fn: () => Promise<void>) => {
+    try {
+      await fn();
+    } catch (err) {
+      partialErrorCount += 1;
+      console.warn('Merge item skipped:', err);
+    }
+  };
+
   try {
-    await ensureUserDoc(currentUser);
+    await tryStep(() => ensureUserDoc(currentUser!));
 
     // Merge quizzes (only admin writes templates; teachers write their own non-templates)
     const quizzes = Array.isArray(localState.quizzes) ? localState.quizzes : [];
     for (const q of quizzes) {
       if (q.isTemplate && !admin) continue;
-      const docId = sanitizeId(q.id, 'quiz');
-      const snap = await getDoc(doc(db, 'quizzes', docId));
-      if (!snap.exists()) {
-        await saveQuiz(q);
-      }
+      await tryStep(async () => {
+        const docId = sanitizeId(q.id, 'quiz');
+        const snap = await getDoc(doc(db, 'quizzes', docId));
+        if (!snap.exists()) await saveQuiz(q);
+      });
     }
 
     // Merge study notes (only admin writes templates; teachers write their own non-templates)
     const notes = Array.isArray(localState.studyNotes) ? localState.studyNotes : [];
     for (const n of notes) {
       if (n.isTemplate && !admin) continue;
-      const docId = sanitizeId(n.id, 'note');
-      const snap = await getDoc(doc(db, 'studyNotes', docId));
-      if (!snap.exists()) {
-        await saveStudyNote(n);
-      }
+      await tryStep(async () => {
+        const docId = sanitizeId(n.id, 'note');
+        const snap = await getDoc(doc(db, 'studyNotes', docId));
+        if (!snap.exists()) await saveStudyNote(n);
+      });
     }
 
     // Merge interactions (admin only)
     if (admin) {
       const sites = Array.isArray(localState.interactions) ? localState.interactions : [];
       for (const s of sites) {
-        const docId = sanitizeId(s.id, 'int');
-        const snap = await getDoc(doc(db, 'interactions', docId));
-        if (!snap.exists()) {
-          await saveInteraction(s);
-        }
+        await tryStep(async () => {
+          const docId = sanitizeId(s.id, 'int');
+          const snap = await getDoc(doc(db, 'interactions', docId));
+          if (!snap.exists()) await saveInteraction(s);
+        });
       }
     }
 
     // Merge classes
     const classes = Array.isArray(localState.classes) ? localState.classes : [];
     for (const c of classes) {
-      const docId = sanitizeId(c.id, 'cls');
-      const snap = await getDoc(doc(db, 'classes', docId));
-      if (!snap.exists()) {
-        await saveClass(c);
-      }
+      await tryStep(async () => {
+        const docId = sanitizeId(c.id, 'cls');
+        const snap = await getDoc(doc(db, 'classes', docId));
+        if (!snap.exists()) await saveClass(c);
+      });
     }
 
     // Merge pending submissions
     const subs = Array.isArray(localState.submissions) ? localState.submissions : [];
     for (const sub of subs) {
       if (sub.status !== 'pending') continue;
-      const docId = sanitizeId(sub.id, 'sub');
-      const snap = await getDoc(doc(db, 'submissions', docId));
-      if (!snap.exists()) {
-        await saveSubmission(sub);
-      }
+      await tryStep(async () => {
+        const docId = sanitizeId(sub.id, 'sub');
+        const snap = await getDoc(doc(db, 'submissions', docId));
+        if (!snap.exists()) await saveSubmission(sub);
+      });
     }
 
     // Merge students (non-destructive max-merge, preserves locked standard)
     const students = localState.students || {};
     for (const [k, stu] of Object.entries(students)) {
       if (stu && stu.name) {
-        await saveStudent(k, stu);
+        await tryStep(async () => {
+          await saveStudent(k, stu);
+        });
       }
     }
 
-    // Quick verification fetch to confirm visibility
-    await getDocs(query(collection(db, 'interactions'), where('visibility', '==', 'shared'), limit(5)));
-    callbacks.onSyncStatus?.('synced', 'Synced live');
+    mergedUid = currentUser.uid;
+    if (partialErrorCount > 0) {
+      callbacks.onSyncStatus?.('synced', 'Synced live (some local items skipped)');
+    } else {
+      callbacks.onSyncStatus?.('synced', 'Synced live');
+    }
   } catch (err) {
     console.warn('Initial merge notice:', err);
-    callbacks.onSyncStatus?.('error', 'Could not finish cloud merge');
+    callbacks.onSyncStatus?.('offline', 'Offline backup active — will retry sync');
+  } finally {
+    mergeInFlightUid = null;
   }
 }
 
@@ -1607,30 +1768,91 @@ async function shareWebsiteMaterial(
 /* =========================================================================
    PUBLIC BRIDGE
    ========================================================================= */
-async function signInWithGoogle(localState?: StudyLocalState): Promise<{ ok: boolean; error?: string }> {
+async function signInWithGoogle(
+  localState?: StudyLocalState,
+  options?: { includeGoogleApis?: boolean }
+): Promise<{ ok: boolean; error?: string; code?: string; redirected?: boolean }> {
+  const includeGoogleApis = Boolean(options?.includeGoogleApis);
+  lastAuthError = '';
+  if (localState) lastLocalState = localState;
+
   try {
-    const provider = buildProvider();
+    const provider = buildProvider(includeGoogleApis);
     const cred = await signInWithPopup(auth, provider);
     const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
-    cachedAccessToken = oauthCred?.accessToken || null;
+    if (oauthCred?.accessToken) {
+      cachedAccessToken = oauthCred.accessToken;
+    }
     currentUser = cred.user;
     emitAuthState();
     await testConnection();
+    startListeners(cred.user);
     if (localState) {
       await syncInitialMerge(localState);
     }
-    startListeners(cred.user);
     return { ok: true };
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    callbacks.onSyncStatus?.('offline', 'Sign-in cancelled or unavailable');
-    return { ok: false, error: msg };
+    const info = describeAuthError(err);
+    lastAuthError = info.message;
+
+    // On mobile/strict browsers where popups are blocked, fall back to redirect sign-in.
+    // Do NOT redirect on auth/unauthorized-domain because redirect fails identically.
+    if (info.canFallbackRedirect) {
+      try {
+        callbacks.onSyncStatus?.('syncing', info.message);
+        await signInWithRedirect(auth, buildProvider(includeGoogleApis));
+        return { ok: false, redirected: true, code: info.code, error: info.message };
+      } catch (redirErr) {
+        const rInfo = describeAuthError(redirErr);
+        lastAuthError = rInfo.message;
+        callbacks.onSyncStatus?.('error', rInfo.message);
+        return { ok: false, code: rInfo.code, error: rInfo.message };
+      }
+    }
+
+    callbacks.onSyncStatus?.(
+      info.code === 'auth/unauthorized-domain' ? 'error' : 'offline',
+      info.message
+    );
+    return { ok: false, code: info.code, error: info.message };
+  }
+}
+
+async function connectGoogleApis(): Promise<{ ok: boolean; error?: string; code?: string; redirected?: boolean }> {
+  if (!currentUser) {
+    return signInWithGoogle(lastLocalState || undefined, { includeGoogleApis: true });
+  }
+  lastAuthError = '';
+  try {
+    const provider = buildProvider(true);
+    const cred = await reauthenticateWithPopup(currentUser, provider);
+    const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+    if (oauthCred?.accessToken) {
+      cachedAccessToken = oauthCred.accessToken;
+    }
+    emitAuthState();
+    return { ok: true };
+  } catch (err) {
+    const info = describeAuthError(err);
+    lastAuthError = info.message;
+    if (info.canFallbackRedirect) {
+      try {
+        await signInWithRedirect(auth, buildProvider(true));
+        return { ok: false, redirected: true, code: info.code, error: info.message };
+      } catch (redirErr) {
+        const rInfo = describeAuthError(redirErr);
+        return { ok: false, code: rInfo.code, error: rInfo.message };
+      }
+    }
+    return { ok: false, code: info.code, error: info.message };
   }
 }
 
 async function signOutGoogle(): Promise<void> {
   cachedAccessToken = null;
   mergedUid = null;
+  mergeInFlightUid = null;
+  lastAuthError = '';
   cleanupListeners();
   await signOut(auth);
   currentUser = null;
@@ -1638,16 +1860,65 @@ async function signOutGoogle(): Promise<void> {
   callbacks.onSyncStatus?.('offline', 'Offline backup active');
 }
 
+function bindNetworkListeners(): void {
+  if (networkListenersBound || typeof window === 'undefined') return;
+  networkListenersBound = true;
+
+  window.addEventListener('offline', () => {
+    clearRetryTimer();
+    callbacks.onSyncStatus?.('offline', 'Offline — changes saved locally');
+  });
+
+  window.addEventListener('online', () => {
+    if (!currentUser) return;
+    retryAttempt = 0;
+    clearRetryTimer();
+    callbacks.onSyncStatus?.('syncing', 'Reconnecting...');
+    enableNetwork(db).catch(() => {});
+    startListeners(currentUser, true);
+    if (lastLocalState && mergedUid !== currentUser.uid) {
+      syncInitialMerge(lastLocalState).catch(() => {});
+    }
+  });
+}
+
 function init(nextCallbacks: CloudSyncCallbacks): void {
   callbacks = nextCallbacks || {};
+  bindNetworkListeners();
+
+  // Complete any redirect-based sign-in gracefully (mobile fallback)
+  getRedirectResult(auth)
+    .then((res) => {
+      if (res?.user) {
+        const oauthCred = GoogleAuthProvider.credentialFromResult(res);
+        if (oauthCred?.accessToken) {
+          cachedAccessToken = oauthCred.accessToken;
+        }
+        currentUser = res.user;
+        emitAuthState();
+        startListeners(res.user);
+      }
+    })
+    .catch((err) => {
+      const info = describeAuthError(err);
+      lastAuthError = info.message;
+      callbacks.onSyncStatus?.(
+        info.code === 'auth/unauthorized-domain' ? 'error' : 'offline',
+        info.message
+      );
+    });
+
   onAuthStateChanged(auth, async (user) => {
     currentUser = user;
     if (!user) {
       cachedAccessToken = null;
       mergedUid = null;
+      mergeInFlightUid = null;
       cleanupListeners();
       emitAuthState();
-      callbacks.onSyncStatus?.('offline', 'Local backup active');
+      if (!lastAuthError) {
+        callbacks.onSyncStatus?.('offline', 'Local backup active');
+      }
       return;
     }
     emitAuthState();
@@ -1659,10 +1930,12 @@ function init(nextCallbacks: CloudSyncCallbacks): void {
 const StudyCraftCloud = {
   init,
   signInWithGoogle,
+  connectGoogleApis,
   signOutGoogle,
   isSignedIn: () => Boolean(currentUser),
   hasAccessToken: () => Boolean(cachedAccessToken),
   isAdmin: () => isUserAdmin(currentUser),
+  getLastAuthError: () => lastAuthError,
   syncInitialMerge,
   saveQuiz,
   deleteQuiz,

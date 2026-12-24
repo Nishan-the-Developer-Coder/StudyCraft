@@ -1870,7 +1870,8 @@
         hasAccessToken: false,
         emailVerified: false,
         syncStatus: 'offline',
-        syncMsg: 'Local backup active'
+        syncMsg: 'Local backup active',
+        authErr: ''
       },
       exportModal: {
         open: false,
@@ -2546,7 +2547,8 @@
       var c = ui.cloud;
       var body = '';
       if (!c.signedIn) {
-        body = '<p class="section-sub" style="margin-bottom:16px;">Sign in with Google to sync quizzes, classes, and progress across all your devices, save quizzes to Google Drive, and connect Google Classroom.</p>' +
+        body = '<p class="section-sub" style="margin-bottom:16px;">Sign in with Google to sync quizzes, study notes, classes, and progress across all your devices. Drive &amp; Classroom access can be enabled separately when needed.</p>' +
+          (c.authErr ? '<div class="notice notice-err" style="margin-bottom:12px;">' + esc(c.authErr) + '</div>' : '') +
           '<div style="display:flex;justify-content:flex-start;margin-bottom:12px;">' + renderGoogleSignInBtn('Sign in with Google', 'cloud-sign-in') + '</div>' +
           '<div class="card-flat" style="font-size:0.82rem;"><strong>Offline backup active:</strong> Everything you do stays saved in this browser and automatically merges when you connect.</div>';
       } else {
@@ -2557,9 +2559,10 @@
             '</div>' +
             '<span class="tag" style="background:' + (c.syncStatus === 'synced' ? '#D1FAE5' : (c.syncStatus === 'error' ? '#FFE4E6' : '#FEF3C7')) + ';">' + esc(c.syncStatus.toUpperCase()) + '</span>' +
           '</div>' +
+          (c.authErr ? '<div class="notice notice-err" style="margin-bottom:12px;">' + esc(c.authErr) + '</div>' : '') +
           (!c.hasAccessToken
-            ? '<div class="notice notice-err" style="margin-bottom:12px;">Drive &amp; Classroom access expired or paused. Reconnect below to use Google Drive and Classroom.</div>' +
-              '<div style="margin-bottom:12px;">' + renderGoogleSignInBtn('Reconnect Google Access', 'cloud-sign-in') + '</div>'
+            ? '<div class="card-flat" style="margin-bottom:12px;font-size:0.84rem;"><strong>Cloud Sync is active.</strong> Connect Google Drive &amp; Classroom below if you want to save files to Drive or post to Classroom.</div>' +
+              '<div style="margin-bottom:12px;">' + renderGoogleSignInBtn('Connect Drive & Classroom', 'cloud-connect-apis') + '</div>'
             : '') +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
             '<button type="button" class="btn btn-sm btn-yellow" data-action="cloud-sync-now">Sync Now</button>' +
@@ -2597,7 +2600,7 @@
 
       var driveBtn = ui.cloud.signedIn && ui.cloud.hasAccessToken
         ? '<button type="button" class="btn btn-blue" data-action="export-to-drive"' + (em.busy ? ' disabled' : '') + '>' + (em.busy ? 'Saving...' : 'Save to Google Drive') + '</button>'
-        : renderGoogleSignInBtn('Connect Google to Save to Drive', 'cloud-sign-in');
+        : renderGoogleSignInBtn('Connect Google to Save to Drive', 'cloud-connect-apis');
 
       return '<div class="sc-modal-backdrop" data-action="close-modal-backdrop" data-modal="export">' +
         '<div class="sc-modal" role="dialog" aria-modal="true" aria-label="Save or Export Quiz">' +
@@ -2629,8 +2632,9 @@
       var isStudent = state.session.role === 'student';
       var listHtml = '';
       if (!ui.cloud.signedIn || !ui.cloud.hasAccessToken) {
-        listHtml = '<p class="section-sub" style="margin-bottom:12px;">Sign in with Google to view and manage quizzes saved in your Google Drive.</p>' +
-          renderGoogleSignInBtn('Sign in with Google', 'cloud-sign-in');
+        listHtml = '<p class="section-sub" style="margin-bottom:12px;">Connect Google Drive to view and manage quizzes saved in your Google Drive.</p>' +
+          (ui.cloud.authErr ? '<div class="notice notice-err" style="margin-bottom:12px;">' + esc(ui.cloud.authErr) + '</div>' : '') +
+          renderGoogleSignInBtn('Connect Google Drive', 'cloud-connect-apis');
       } else if (dm.busy && !dm.files.length) {
         listHtml = '<div class="empty-state">Loading files from Google Drive...</div>';
       } else if (!dm.files.length) {
@@ -2710,7 +2714,8 @@
         return '<div class="card card-lg" style="max-width:620px;margin:0 auto;">' +
           '<h1 class="section-title" style="margin-bottom:6px;">Google Classroom</h1>' +
           '<p class="section-sub" style="margin-bottom:16px;">' + (isTeacher ? 'Connect Google to view your courses and rosters, assign quizzes, post announcements, and share interactive study websites.' : 'Connect Google to view your enrolled courses, announcements, study materials, and assignments.') + '</p>' +
-          renderGoogleSignInBtn('Connect Google Classroom', 'cloud-sign-in') +
+          (ui.cloud.authErr ? '<div class="notice notice-err" style="margin-bottom:12px;">' + esc(ui.cloud.authErr) + '</div>' : '') +
+          renderGoogleSignInBtn('Connect Google Classroom', 'cloud-connect-apis') +
         '</div>';
       }
 
@@ -5035,15 +5040,18 @@
           render();
         }
       } else if (action === 'cloud-sign-in') {
-        handleCloudSignIn();
+        handleCloudSignIn(false);
+      } else if (action === 'cloud-connect-apis') {
+        handleConnectGoogleApis();
       } else if (action === 'cloud-sign-out') {
         handleCloudSignOut();
       } else if (action === 'cloud-sync-now') {
         if (window.StudyCraftCloud && ui.cloud.signedIn) {
           ui.cloud.syncStatus = 'syncing';
           ui.cloud.syncMsg = 'Syncing...';
+          ui.cloud.authErr = '';
           render();
-          window.StudyCraftCloud.syncInitialMerge(state).catch(function () {});
+          window.StudyCraftCloud.syncInitialMerge(state, true).catch(function () {});
         }
       } else if (action === 'open-export') {
         var exId = el.getAttribute('data-id');
@@ -6051,29 +6059,71 @@
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     }
 
-    function handleCloudSignIn() {
+    function handleCloudSignIn(includeGoogleApis) {
       if (!window.StudyCraftCloud) {
         ui.cloud.syncStatus = 'error';
         ui.cloud.syncMsg = 'Cloud service is loading — please try again in a second.';
+        ui.cloud.authErr = ui.cloud.syncMsg;
         render();
         return;
       }
+      ui.cloud.authErr = '';
       ui.cloud.syncStatus = 'syncing';
       ui.cloud.syncMsg = 'Opening Google sign-in...';
       render();
-      window.StudyCraftCloud.signInWithGoogle(state).then(function (res) {
+      window.StudyCraftCloud.signInWithGoogle(state, { includeGoogleApis: Boolean(includeGoogleApis) }).then(function (res) {
         if (!res.ok) {
-          ui.cloud.syncStatus = 'offline';
-          ui.cloud.syncMsg = 'Sign-in cancelled or unavailable.';
-        } else if (ui.driveModal.open) {
-          loadDriveFiles();
-        } else if (state.session.teacherTab === 'classroom' || state.session.studentTab === 'classroom') {
-          loadClassroomCourses(state.session.role === 'teacher');
+          ui.cloud.authErr = res.error || 'Could not complete Google Sign-In.';
+          if (!res.redirected) {
+            ui.cloud.syncStatus = res.code === 'auth/unauthorized-domain' ? 'error' : 'offline';
+            ui.cloud.syncMsg = ui.cloud.authErr;
+          }
+          if (!ui.cloudModalOpen && !ui.driveModal.open && state.session.teacherTab !== 'classroom' && state.session.studentTab !== 'classroom') {
+            ui.cloudModalOpen = true;
+          }
+        } else {
+          ui.cloud.authErr = '';
+          if (ui.driveModal.open) {
+            loadDriveFiles();
+          } else if (state.session.teacherTab === 'classroom' || state.session.studentTab === 'classroom') {
+            loadClassroomCourses(state.session.role === 'teacher');
+          }
         }
         render();
-      }).catch(function () {
+      }).catch(function (err) {
         ui.cloud.syncStatus = 'error';
-        ui.cloud.syncMsg = 'Could not sign in with Google.';
+        ui.cloud.authErr = (err && err.message) ? err.message : 'Could not sign in with Google.';
+        ui.cloud.syncMsg = ui.cloud.authErr;
+        ui.cloudModalOpen = true;
+        render();
+      });
+    }
+
+    function handleConnectGoogleApis() {
+      if (!window.StudyCraftCloud) {
+        handleCloudSignIn(true);
+        return;
+      }
+      if (!ui.cloud.signedIn) {
+        handleCloudSignIn(true);
+        return;
+      }
+      ui.cloud.authErr = '';
+      render();
+      window.StudyCraftCloud.connectGoogleApis().then(function (res) {
+        if (!res.ok) {
+          ui.cloud.authErr = res.error || 'Could not connect Google Drive & Classroom.';
+        } else {
+          ui.cloud.authErr = '';
+          if (ui.driveModal.open) {
+            loadDriveFiles();
+          } else if (state.session.teacherTab === 'classroom' || state.session.studentTab === 'classroom') {
+            loadClassroomCourses(state.session.role === 'teacher');
+          }
+        }
+        render();
+      }).catch(function (err) {
+        ui.cloud.authErr = (err && err.message) ? err.message : 'Could not connect Google Drive & Classroom.';
         render();
       });
     }
@@ -6081,6 +6131,7 @@
     function handleCloudSignOut() {
       if (!window.StudyCraftCloud) return;
       window.StudyCraftCloud.signOutGoogle().then(function () {
+        ui.cloud.authErr = '';
         ui.classroom.courses = [];
         ui.classroom.selectedCourseId = '';
         ui.driveModal.files = [];
@@ -6345,14 +6396,20 @@
         onAuthChange: function (info) {
           var prevSigned = ui.cloud.signedIn;
           ui.cloud = Object.assign({}, ui.cloud, info);
-          if (info.signedIn && !prevSigned) {
-            cloudSafe('syncInitialMerge', state);
+          if (info.signedIn) {
+            ui.cloud.authErr = '';
+            if (!prevSigned) {
+              cloudSafe('syncInitialMerge', state);
+            }
           }
           render();
         },
         onSyncStatus: function (status, msg) {
           ui.cloud.syncStatus = status;
           ui.cloud.syncMsg = msg || '';
+          if (status === 'error' && msg) {
+            ui.cloud.authErr = msg;
+          }
           render();
         },
         onRemoteUpdate: function (patch) {
