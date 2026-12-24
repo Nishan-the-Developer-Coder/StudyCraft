@@ -3014,7 +3014,7 @@
         return true;
       });
 
-      var subjOpts = '<option value="all">All Subjects</option>' + SUBJECT_LIST.map(function (s) {
+      var subjOpts = '<option value="all">All Subjects</option>' + ALL_SUBJECTS.map(function (s) {
         return '<option value="' + esc(s) + '"' + (subjFilter === s ? ' selected' : '') + '>' + esc(s) + '</option>';
       }).join('');
 
@@ -3082,7 +3082,7 @@
       }
 
       var nb = ui.notes.builder;
-      var builderSubjOpts = SUBJECT_LIST.map(function (s) {
+      var builderSubjOpts = ALL_SUBJECTS.map(function (s) {
         return '<option value="' + esc(s) + '"' + (nb.subject === s ? ' selected' : '') + '>' + esc(s) + '</option>';
       }).join('');
       var builderStdPills = '';
