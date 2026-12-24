@@ -1418,6 +1418,7 @@
         ],
         classes: [],
         students: {},
+        submissions: [],
         session: {
           role: null,
           adminAuthenticated: false,
@@ -1450,6 +1451,7 @@
           interactions: Array.isArray(parsed.interactions) ? parsed.interactions : fallback.interactions,
           classes: Array.isArray(parsed.classes) ? parsed.classes : [],
           students: parsed.students && typeof parsed.students === 'object' ? parsed.students : {},
+          submissions: Array.isArray(parsed.submissions) ? parsed.submissions : [],
           session: Object.assign({}, fallback.session, parsed.session || {})
         };
       } catch (e) {
@@ -1490,7 +1492,6 @@
       adminQuizStdFilter: 'all',
 
       studentSubjectFilter: 'all',
-      studentClassScope: 'mine', // 'mine' | 'all'
       joinCodeInput: '',
       joinMsg: '',
       joinErr: '',
@@ -1512,6 +1513,14 @@
       interactionDraft: { id: null, name: '', url: '', instructions: '' },
       interactionMsg: '',
       interactionErr: '',
+
+      siteRequestDraft: { name: '', url: '', instructions: '' },
+      siteRequestMsg: '',
+      siteRequestErr: '',
+      quizRequestMsg: '',
+      adminReqFilter: 'pending',
+      adminReqMsg: '',
+      adminReqNotes: {},
 
       // Shared Quiz Builder draft for Admin and Teacher
       builder: {
@@ -1664,7 +1673,8 @@
         };
       } else {
         state.students[key].name = clean;
-        if (standard) state.students[key].standard = Number(standard);
+        /* Preserve the class selected when the student first created their profile. */
+        if (!state.students[key].standard && standard) state.students[key].standard = Number(standard);
         if (!state.students[key].avatar) state.students[key].avatar = Object.assign({}, DEFAULT_AVATAR);
         if (!Array.isArray(state.students[key].joinedClassCodes)) state.students[key].joinedClassCodes = [];
       }
@@ -1902,6 +1912,7 @@
             '<div class="field">' +
               '<span class="field-label">Select Class (1 to 8)</span>' +
               '<div class="class-pills">' + classPills + '</div>' +
+              '<span style="font-size:0.78rem;font-weight:700;color:var(--muted);">Your account stays locked to the class you choose first.</span>' +
             '</div>' +
             (ui.loginError ? '<div class="notice notice-err">' + esc(ui.loginError) + '</div>' : '') +
             '<button type="submit" class="btn btn-yellow btn-lg" style="margin-top:8px;">Start Studying</button>' +
@@ -2113,12 +2124,14 @@
        ===================================================================== */
     function renderAdminDashboard() {
       var tab = state.session.adminTab || 'home';
+      var pendingCount = state.submissions.filter(function (s) { return s.status === 'pending'; }).length;
       var topbar = '<header class="topbar"><div class="topbar-inner">' +
         renderBrandMark() +
         '<nav class="nav-pills" aria-label="Admin navigation">' +
           '<button type="button" class="nav-pill' + (tab === 'home' ? ' active' : '') + '" data-action="admin-tab" data-tab="home">Home</button>' +
           '<button type="button" class="nav-pill' + (tab === 'quiz' ? ' active' : '') + '" data-action="admin-tab" data-tab="quiz">Quiz</button>' +
           '<button type="button" class="nav-pill' + (tab === 'interactions' ? ' active' : '') + '" data-action="admin-tab" data-tab="interactions">Interactions</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'requests' ? ' active' : '') + '" data-action="admin-tab" data-tab="requests">Requests' + (pendingCount ? ' (' + pendingCount + ')' : '') + '</button>' +
           '<button type="button" class="nav-pill' + (tab === 'profile' ? ' active' : '') + '" data-action="admin-tab" data-tab="profile">Profile</button>' +
         '</nav>' +
         '<div class="topbar-actions">' +
@@ -2135,6 +2148,8 @@
         body = renderAdminQuizTab();
       } else if (tab === 'interactions') {
         body = renderAdminInteractionsTab();
+      } else if (tab === 'requests') {
+        body = renderAdminRequestsTab();
       } else if (tab === 'profile') {
         body = renderAdminProfileTab();
       }
@@ -2144,6 +2159,7 @@
 
     function renderAdminHome() {
       var totalStudents = Object.keys(state.students).length;
+      var pendingReqs = state.submissions.filter(function (s) { return s.status === 'pending'; }).length;
       var quizCards = state.quizzes.map(function (q) {
         var meta = subjectInfo(q.subject);
         return '<article class="quiz-card">' +
@@ -2166,18 +2182,18 @@
       return '<section class="card card-tint-sun" style="margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">' +
         '<div>' +
           '<h1 style="font-size:1.85rem;font-weight:900;">Hello, ' + esc(state.admin.name) + '</h1>' +
-          '<p class="section-sub">Manage curriculum quizzes, interactive study websites, and preview Teacher or Student experiences.</p>' +
+          '<p class="section-sub">Manage curriculum quizzes, interactive study websites, teacher upload requests, and preview Teacher or Student experiences.</p>' +
           '<p style="font-size:0.8rem;font-weight:700;color:var(--muted);margin-top:6px;">Demo Mode exit: press Ctrl + A on a keyboard, or tap the StudyCraft logo 5 times (or hold it for 1 second) on phones.</p>' +
         '</div>' +
         '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
           '<button type="button" class="btn btn-yellow" data-action="admin-tab" data-tab="quiz">' + iconSvg('plus', 16) + ' Create Quiz</button>' +
-          '<button type="button" class="btn btn-soft" data-action="admin-tab" data-tab="interactions">Manage Websites</button>' +
+          '<button type="button" class="btn btn-soft" data-action="admin-tab" data-tab="requests">Review Requests' + (pendingReqs ? ' (' + pendingReqs + ')' : '') + '</button>' +
         '</div>' +
       '</section>' +
       '<div class="grid-4" style="margin-bottom:24px;">' +
         '<div class="card" style="background:#DBEAFE;"><div class="stat-num tabular" style="font-size:2rem;">' + state.quizzes.length + '</div><div class="stat-lbl" style="font-size:0.84rem;">Total Quizzes</div></div>' +
         '<div class="card" style="background:#D1FAE5;"><div class="stat-num tabular" style="font-size:2rem;">' + state.interactions.length + '</div><div class="stat-lbl" style="font-size:0.84rem;">Interactive Sites</div></div>' +
-        '<div class="card" style="background:#FCE7F3;"><div class="stat-num tabular" style="font-size:2rem;">' + state.classes.length + '</div><div class="stat-lbl" style="font-size:0.84rem;">Teacher Classes</div></div>' +
+        '<div class="card" style="background:#FCE7F3;cursor:pointer;" data-action="admin-tab" data-tab="requests"><div class="stat-num tabular" style="font-size:2rem;">' + pendingReqs + '</div><div class="stat-lbl" style="font-size:0.84rem;">Pending Requests</div></div>' +
         '<div class="card" style="background:#FEF3C7;"><div class="stat-num tabular" style="font-size:2rem;">' + totalStudents + '</div><div class="stat-lbl" style="font-size:0.84rem;">Student Profiles</div></div>' +
       '</div>' +
       '<div class="section-head">' +
@@ -2336,6 +2352,98 @@
     /* =====================================================================
        RENDER: TEACHER DASHBOARD (100% PURE — zero Admin elements)
        ===================================================================== */
+    function renderAdminRequestsTab() {
+      var filter = ui.adminReqFilter || 'pending';
+      var counts = { pending: 0, approved: 0, rejected: 0, all: state.submissions.length };
+      state.submissions.forEach(function (s) {
+        if (counts[s.status] !== undefined) counts[s.status] += 1;
+      });
+
+      var filtered = state.submissions.filter(function (s) {
+        return filter === 'all' ? true : s.status === filter;
+      });
+
+      var filterBar = ['pending', 'approved', 'rejected', 'all'].map(function (fk) {
+        var lbl = fk === 'pending' ? 'Pending' : (fk === 'approved' ? 'Approved' : (fk === 'rejected' ? 'Declined' : 'All'));
+        return '<button type="button" class="btn btn-sm ' + (filter === fk ? 'btn-yellow' : 'btn-soft') + '" data-action="admin-req-filter" data-val="' + fk + '">' + lbl + ' (' + counts[fk] + ')</button>';
+      }).join('');
+
+      var cards = filtered.map(function (sub) {
+        var isQuiz = sub.type === 'quiz';
+        var statusBg = sub.status === 'approved' ? '#D1FAE5' : (sub.status === 'rejected' ? '#FFE4E6' : '#FFF6D1');
+        var statusLbl = sub.status === 'approved' ? 'Approved & Published' : (sub.status === 'rejected' ? 'Declined' : 'Pending Review');
+        var dateStr = '';
+        try { dateStr = new Date(sub.createdAt).toLocaleDateString(); } catch (e) {}
+
+        var detailHtml = '';
+        if (isQuiz) {
+          var meta = subjectInfo(sub.subject);
+          detailHtml = '<div class="quiz-meta" style="margin-bottom:10px;">' +
+            '<span class="tag" style="background:' + meta.soft + ';">' + esc(sub.subject) + '</span>' +
+            '<span class="tag">Class ' + sub.standard + '</span>' +
+            '<span class="tag tabular">' + (sub.questions ? sub.questions.length : 0) + ' Qs</span>' +
+          '</div>' +
+          '<details style="margin-bottom:10px;">' +
+            '<summary style="cursor:pointer;font-weight:800;font-size:0.86rem;color:var(--muted);">Preview submitted questions</summary>' +
+            '<ol style="margin:8px 0 0;padding-left:18px;font-size:0.84rem;font-weight:600;display:flex;flex-direction:column;gap:6px;">' +
+              (sub.questions || []).map(function (q) {
+                return '<li>' + esc(q.text) + '<br/><span style="color:#065F46;font-size:0.78rem;">Answer: ' + esc((q.options && q.options[q.correctIndex]) || '') + '</span></li>';
+              }).join('') +
+            '</ol>' +
+          '</details>';
+        } else {
+          detailHtml = '<p style="font-size:0.84rem;font-weight:700;color:#1D4ED8;word-break:break-all;margin:4px 0 8px;">' + esc(sub.siteUrl) + '</p>' +
+            '<div class="card-flat" style="font-size:0.86rem;white-space:pre-line;margin-bottom:10px;">' + esc(sub.instructions) + '</div>';
+        }
+
+        var actionsHtml = '';
+        if (sub.status === 'pending') {
+          var noteVal = ui.adminReqNotes[sub.id] !== undefined ? ui.adminReqNotes[sub.id] : (sub.adminNote || '');
+          actionsHtml = '<div class="field" style="margin-bottom:10px;">' +
+            '<input class="input" type="text" placeholder="Optional note for teacher (shown on approval or decline)" value="' + esc(noteVal) + '" data-reqnote="' + esc(sub.id) + '" />' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-sm btn-mint" data-action="admin-approve-sub" data-id="' + esc(sub.id) + '">Approve &amp; Publish</button>' +
+            '<button type="button" class="btn btn-sm btn-coral" data-action="admin-reject-sub" data-id="' + esc(sub.id) + '">Decline</button>' +
+          '</div>';
+        } else {
+          actionsHtml = (sub.adminNote ? '<div class="card-flat" style="font-size:0.84rem;"><strong>Note:</strong> ' + esc(sub.adminNote) + '</div>' : '');
+        }
+
+        return '<article class="card">' +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">' +
+            '<div>' +
+              '<h3 style="font-size:1.18rem;font-weight:900;">' + esc(isQuiz ? sub.quizTitle : sub.siteName) + '</h3>' +
+              '<p style="font-size:0.82rem;font-weight:700;color:var(--muted);">Submitted by ' + esc(sub.teacherName) + (dateStr ? ' · ' + esc(dateStr) : '') + '</p>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+              '<span class="tag" style="background:' + (isQuiz ? '#DBEAFE' : '#FCE7F3') + ';">' + (isQuiz ? 'Quiz' : 'Website') + '</span>' +
+              '<span class="tag" style="background:' + statusBg + ';">' + statusLbl + '</span>' +
+            '</div>' +
+          '</div>' +
+          detailHtml +
+          actionsHtml +
+        '</article>';
+      }).join('');
+
+      return '<div class="section-head">' +
+        '<div><h1 class="section-title">Teacher Upload Requests</h1><p class="section-sub">Review teacher-submitted quizzes and interactive websites before publishing them to the shared library.</p></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + filterBar + '</div>' +
+      '</div>' +
+      (ui.adminReqMsg ? '<div class="notice notice-ok">' + esc(ui.adminReqMsg) + '</div>' : '') +
+      (filtered.length
+        ? '<div style="display:flex;flex-direction:column;gap:14px;">' + cards + '</div>'
+        : '<div class="empty-state">No ' + (filter === 'all' ? '' : filter + ' ') + 'teacher upload requests right now.</div>');
+    }
+
+    function getQuizSubmissionStatus(quizId) {
+      for (var i = 0; i < state.submissions.length; i++) {
+        var s = state.submissions[i];
+        if (s.type === 'quiz' && s.quizId === quizId) return s;
+      }
+      return null;
+    }
+
     function getTeacherClasses() {
       var name = (state.session.teacherName || '').trim().toLowerCase();
       return state.classes.filter(function (c) {
@@ -2353,6 +2461,7 @@
           '<button type="button" class="nav-pill' + (tab === 'classes' ? ' active' : '') + '" data-action="teacher-tab" data-tab="classes">My Classes</button>' +
           '<button type="button" class="nav-pill' + (tab === 'create' ? ' active' : '') + '" data-action="teacher-tab" data-tab="create">Create a Quiz</button>' +
           '<button type="button" class="nav-pill' + (tab === 'templates' ? ' active' : '') + '" data-action="teacher-tab" data-tab="templates">Template Library</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'requests' ? ' active' : '') + '" data-action="teacher-tab" data-tab="requests">Library Requests</button>' +
         '</nav>' +
         '<div class="topbar-actions">' +
           '<span style="font-weight:800;font-size:0.88rem;padding-right:4px;">' + esc(tName) + '</span>' +
@@ -2364,6 +2473,7 @@
       if (tab === 'classes') body = renderTeacherClasses();
       else if (tab === 'create') body = renderTeacherCreateQuiz();
       else if (tab === 'templates') body = renderTeacherTemplates();
+      else if (tab === 'requests') body = renderTeacherRequestsTab();
 
       return topbar + '<main class="container">' + body + '</main>';
     }
@@ -2505,6 +2615,16 @@
       var myQuizHtml = myQuizzes.map(function (q) {
         var meta = subjectInfo(q.subject);
         var confirmKey = 'quiz_' + q.id;
+        var sub = getQuizSubmissionStatus(q.id);
+        var reqBtn = '';
+        if (q.isTemplate || (sub && sub.status === 'approved')) {
+          reqBtn = '<span class="tag" style="background:#D1FAE5;">In Library</span>';
+        } else if (sub && sub.status === 'pending') {
+          reqBtn = '<span class="tag" style="background:#FFF6D1;">Pending Review</span>';
+        } else {
+          reqBtn = '<button type="button" class="btn btn-sm btn-blue" data-action="teacher-request-quiz" data-id="' + esc(q.id) + '">' + (sub && sub.status === 'rejected' ? 'Resubmit to Library' : 'Ask to Upload') + '</button>';
+        }
+
         return '<div class="quiz-card">' +
           '<div>' +
             '<div class="quiz-stripe" style="background:' + meta.color + ';"></div>' +
@@ -2514,9 +2634,13 @@
               '<span class="tag">Class ' + q.standard + '</span>' +
               '<span class="tag tabular">' + q.questions.length + ' Qs</span>' +
             '</div>' +
+            (sub && sub.status === 'rejected' && sub.adminNote
+              ? '<div style="font-size:0.78rem;font-weight:700;color:#9F1239;margin-top:8px;">Feedback: ' + esc(sub.adminNote) + '</div>'
+              : '') +
           '</div>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
             '<button type="button" class="btn btn-sm btn-yellow" data-action="teacher-edit-quiz" data-id="' + esc(q.id) + '">' + iconSvg('edit', 14) + ' Edit</button>' +
+            reqBtn +
             (ui.confirmDeleteId === confirmKey
               ? '<button type="button" class="btn btn-sm btn-coral" data-action="delete-quiz-confirm" data-id="' + esc(q.id) + '">Confirm</button>' +
                 '<button type="button" class="btn btn-sm btn-soft" data-action="cancel-delete">Cancel</button>'
@@ -2538,9 +2662,114 @@
       '<div class="section-head" style="margin-top:20px;">' +
         '<h2 class="section-title">My Created Quizzes (' + myQuizzes.length + ')</h2>' +
       '</div>' +
+      (ui.quizRequestMsg ? '<div class="notice notice-ok">' + esc(ui.quizRequestMsg) + '</div>' : '') +
       (myQuizzes.length
         ? '<div class="grid-3">' + myQuizHtml + '</div>'
         : '<div class="empty-state">No custom quizzes created yet. Save a quiz above or clone one from the Template Library.</div>');
+    }
+
+    function renderTeacherRequestsTab() {
+      var tName = (state.session.teacherName || 'Teacher').trim();
+      var tKey = tName.toLowerCase();
+      var d = ui.siteRequestDraft;
+
+      var myQuizzes = state.quizzes.filter(function (q) {
+        return q.owner === 'teacher' && (q.ownerName || '').trim().toLowerCase() === tKey;
+      });
+
+      var mySubs = state.submissions.filter(function (s) {
+        return (s.teacherName || '').trim().toLowerCase() === tKey;
+      });
+
+      var quizPickerHtml = myQuizzes.length
+        ? myQuizzes.map(function (q) {
+            var sub = getQuizSubmissionStatus(q.id);
+            var meta = subjectInfo(q.subject);
+            var actionHtml = '';
+            if (q.isTemplate || (sub && sub.status === 'approved')) {
+              actionHtml = '<span class="tag" style="background:#D1FAE5;">Published</span>';
+            } else if (sub && sub.status === 'pending') {
+              actionHtml = '<span class="tag" style="background:#FFF6D1;">Pending</span>';
+            } else {
+              actionHtml = '<button type="button" class="btn btn-sm btn-yellow" data-action="teacher-request-quiz" data-id="' + esc(q.id) + '">' + (sub && sub.status === 'rejected' ? 'Resubmit' : 'Request Upload') + '</button>';
+            }
+            return '<div class="student-row">' +
+              '<div>' +
+                '<div style="font-weight:900;font-size:0.92rem;">' + esc(q.title) + '</div>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">' +
+                  '<span class="tag" style="background:' + meta.soft + ';">' + esc(q.subject) + '</span>' +
+                  '<span class="tag">Class ' + q.standard + '</span>' +
+                  '<span class="tag tabular">' + q.questions.length + ' Qs</span>' +
+                '</div>' +
+              '</div>' +
+              actionHtml +
+            '</div>';
+          }).join('')
+        : '<p style="font-size:0.86rem;font-weight:600;color:var(--muted);">Create a quiz first in Create a Quiz to request uploading it to the shared library.</p>';
+
+      var subsHtml = mySubs.length
+        ? mySubs.map(function (s) {
+            var isQuiz = s.type === 'quiz';
+            var bg = s.status === 'approved' ? '#D1FAE5' : (s.status === 'rejected' ? '#FFE4E6' : '#FFF6D1');
+            var lbl = s.status === 'approved' ? 'Approved' : (s.status === 'rejected' ? 'Declined' : 'Pending Review');
+            return '<div class="card-flat" style="margin-bottom:10px;background:#FFFFFF;">' +
+              '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+                '<div>' +
+                  '<div style="font-weight:900;font-size:1rem;">' + esc(isQuiz ? s.quizTitle : s.siteName) + '</div>' +
+                  '<div style="font-size:0.8rem;font-weight:700;color:var(--muted);margin-top:2px;">' +
+                    (isQuiz ? esc(s.subject) + ' · Class ' + s.standard : esc(s.siteUrl)) +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+                  '<span class="tag" style="background:' + (isQuiz ? '#DBEAFE' : '#FCE7F3') + ';">' + (isQuiz ? 'Quiz' : 'Website') + '</span>' +
+                  '<span class="tag" style="background:' + bg + ';">' + lbl + '</span>' +
+                  (s.status === 'pending'
+                    ? '<button type="button" class="btn btn-sm btn-soft" data-action="teacher-cancel-sub" data-id="' + esc(s.id) + '">Cancel</button>'
+                    : '') +
+                '</div>' +
+              '</div>' +
+              (s.adminNote ? '<div style="font-size:0.82rem;font-weight:700;color:var(--ink);margin-top:8px;">Reviewer note: ' + esc(s.adminNote) + '</div>' : '') +
+            '</div>';
+          }).join('')
+        : '<div class="empty-state">You have not submitted any library upload requests yet.</div>';
+
+      return '<div class="section-head">' +
+        '<div><h1 class="section-title">Library Requests</h1><p class="section-sub">Ask for your quizzes or helpful study websites to be published to the shared library for all teachers and students.</p></div>' +
+      '</div>' +
+      '<div class="builder-layout">' +
+        '<div style="display:flex;flex-direction:column;gap:18px;">' +
+          '<div class="card">' +
+            '<h3 style="font-size:1.15rem;font-weight:900;margin-bottom:4px;">Submit a Study Website</h3>' +
+            '<p class="section-sub" style="margin-bottom:14px;">Suggest an interactive learning website to be added to Students’ Interactions tab.</p>' +
+            '<form data-form="request-website" novalidate>' +
+              '<div class="field">' +
+                '<label class="field-label" for="req-site-name">Website Name</label>' +
+                '<input id="req-site-name" class="input" type="text" placeholder="e.g. Khan Academy" value="' + esc(d.name) + '" data-reqsite="name" />' +
+              '</div>' +
+              '<div class="field">' +
+                '<label class="field-label" for="req-site-url">Website URL</label>' +
+                '<input id="req-site-url" class="input" type="url" placeholder="https://example.com" value="' + esc(d.url) + '" data-reqsite="url" />' +
+              '</div>' +
+              '<div class="field">' +
+                '<label class="field-label" for="req-site-inst">How to Interact</label>' +
+                '<textarea id="req-site-inst" class="textarea" placeholder="Explain how students should explore this website..." data-reqsite="instructions">' + esc(d.instructions) + '</textarea>' +
+              '</div>' +
+              (ui.siteRequestErr ? '<div class="notice notice-err">' + esc(ui.siteRequestErr) + '</div>' : '') +
+              (ui.siteRequestMsg ? '<div class="notice notice-ok">' + esc(ui.siteRequestMsg) + '</div>' : '') +
+              '<button type="submit" class="btn btn-yellow btn-lg">Send Website Request</button>' +
+            '</form>' +
+          '</div>' +
+          '<div class="card">' +
+            '<h3 style="font-size:1.15rem;font-weight:900;margin-bottom:10px;">Request Quiz Upload</h3>' +
+            (ui.quizRequestMsg ? '<div class="notice notice-ok">' + esc(ui.quizRequestMsg) + '</div>' : '') +
+            quizPickerHtml +
+          '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<h3 style="font-size:1.18rem;font-weight:900;margin-bottom:12px;">My Submitted Requests (' + mySubs.length + ')</h3>' +
+          subsHtml +
+        '</div>' +
+      '</div>';
     }
 
     function renderTeacherTemplates() {
@@ -2661,33 +2890,25 @@
         '</button>';
       }).join('');
 
-      var classQuickPills = '';
-      for (var c = 1; c <= 8; c++) {
-        classQuickPills += '<button type="button" class="class-pill' + (Number(student.standard) === c ? ' active' : '') + '" style="min-height:32px;font-size:0.8rem;" data-action="student-set-class" data-val="' + c + '">' + c + '</button>';
-      }
-
+      var lockedStd = Number(student.standard);
       var joinedClasses = state.classes.filter(function (cl) {
-        return student.joinedClassCodes.indexOf(cl.joinCode) !== -1;
+        return student.joinedClassCodes.indexOf(cl.joinCode) !== -1 && Number(cl.standard) === lockedStd;
       });
 
       var sidebar = '<aside class="sidebar-sticky">' +
         '<div class="card" style="text-align:center;">' +
           renderAvatarSvg(student.avatar, 'avatar-mini') +
           '<h2 style="font-size:1.3rem;font-weight:900;">' + esc(student.name) + '</h2>' +
-          '<div style="font-size:0.84rem;font-weight:800;color:var(--muted);margin-bottom:14px;">Standard ' + student.standard + '</div>' +
+          '<div style="display:inline-flex;align-items:center;gap:6px;margin:6px 0 14px;padding:4px 12px;border-radius:999px;background:#DBEAFE;font-size:0.82rem;font-weight:800;color:var(--navy);">Standard ' + lockedStd + '</div>' +
           '<div class="stat-grid">' +
             '<div class="stat-box" style="background:#FFF6D1;"><div class="stat-num">' + (student.points || 0) + '</div><div class="stat-lbl">Points</div></div>' +
             '<div class="stat-box" style="background:#D1FAE5;"><div class="stat-num">' + accuracy + '%</div><div class="stat-lbl">Accuracy</div></div>' +
             '<div class="stat-box" style="background:#DBEAFE;"><div class="stat-num">' + (student.bestStreak || 0) + '</div><div class="stat-lbl">Best Streak</div></div>' +
           '</div>' +
           '<hr class="divider" />' +
-          '<div style="text-align:left;margin-bottom:14px;">' +
+          '<div style="text-align:left;">' +
             '<div class="field-label" style="margin-bottom:6px;">Difficulty</div>' +
             '<div class="diff-row">' + diffRow + '</div>' +
-          '</div>' +
-          '<div style="text-align:left;">' +
-            '<div class="field-label" style="margin-bottom:6px;">Standard (1 to 8)</div>' +
-            '<div class="class-pills compact">' + classQuickPills + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="card card-tint-blue">' +
@@ -2702,12 +2923,29 @@
                   '<span class="tabular" style="color:var(--navy);">' + esc(cl.joinCode) + '</span>' +
                 '</div>';
               }).join('')
-            : '<p style="font-size:0.82rem;font-weight:600;color:var(--muted);">No class joined yet. Use a teacher’s 6-character code to unlock class quizzes.</p>') +
+            : '<p style="font-size:0.82rem;font-weight:600;color:var(--muted);">No Class ' + lockedStd + ' class joined yet. Use a teacher’s 6-character code to unlock class quizzes.</p>') +
         '</div>' +
       '</aside>';
 
+      /* Build deduplicated list of quizzes available strictly to this student's locked class */
+      var classQuizMap = {};
+      state.quizzes.forEach(function (q) {
+        if ((q.owner === 'admin' || q.isTemplate) && Number(q.standard) === lockedStd) {
+          classQuizMap[q.id] = q;
+        }
+      });
+      joinedClasses.forEach(function (cl) {
+        (cl.assignedQuizIds || []).forEach(function (qid) {
+          var qObj = state.quizzes.find(function (q) { return q.id === qid; });
+          if (qObj && Number(qObj.standard) === lockedStd) {
+            classQuizMap[qObj.id] = qObj;
+          }
+        });
+      });
+      var availableClassQuizzes = Object.keys(classQuizMap).map(function (id) { return classQuizMap[id]; });
+
       var subjectCardsHtml = SUBJECT_CARDS.map(function (s) {
-        var count = state.quizzes.filter(function (q) { return quizMatchesSubjectCard(q, s.key); }).length;
+        var count = availableClassQuizzes.filter(function (q) { return quizMatchesSubjectCard(q, s.key); }).length;
         var selected = ui.studentSubjectFilter === s.key;
         return '<button type="button" class="subject-card' + (selected ? ' selected' : '') + '" style="background:' + s.bg + ';color:' + s.text + ';" data-action="filter-subject" data-val="' + esc(s.key) + '">' +
           '<div>' +
@@ -2719,14 +2957,12 @@
         '</button>';
       }).join('');
 
-      var practicePool = state.quizzes.filter(function (q) {
+      var showingPool = state.quizzes.filter(function (q) {
         if (q.owner !== 'admin' && !q.isTemplate) return false;
+        if (Number(q.standard) !== lockedStd) return false;
         if (!quizMatchesSubjectCard(q, ui.studentSubjectFilter)) return false;
         return true;
       });
-
-      var classMatched = practicePool.filter(function (q) { return Number(q.standard) === Number(student.standard); });
-      var showingPool = ui.studentClassScope === 'all' ? practicePool : classMatched;
 
       var practiceHtml = showingPool.map(function (q) {
         var meta = subjectInfo(q.subject);
@@ -2748,13 +2984,13 @@
       if (joinedClasses.length > 0) {
         teacherClassSections = '<div style="margin-top:28px;">' +
           '<div class="section-head">' +
-            '<div><h2 class="section-title">Quizzes from Joined Classes</h2><p class="section-sub">Assigned directly by your teachers.</p></div>' +
+            '<div><h2 class="section-title">Quizzes from Joined Classes</h2><p class="section-sub">Class ' + lockedStd + ' quizzes assigned directly by your teachers.</p></div>' +
           '</div>' +
           joinedClasses.map(function (cl) {
             var qList = (cl.assignedQuizIds || []).map(function (id) {
               return state.quizzes.find(function (q) { return q.id === id; });
             }).filter(function (q) {
-              return q && quizMatchesSubjectCard(q, ui.studentSubjectFilter);
+              return q && Number(q.standard) === lockedStd && quizMatchesSubjectCard(q, ui.studentSubjectFilter);
             });
 
             return '<div class="card card-tint-mint" style="margin-bottom:16px;">' +
@@ -2777,7 +3013,7 @@
                       '<button type="button" class="btn btn-mint btn-sm" style="width:100%;" data-action="start-quiz" data-id="' + esc(q.id) + '">' + iconSvg('play', 14) + ' Play Quiz</button>' +
                     '</article>';
                   }).join('') + '</div>'
-                : '<p style="font-size:0.88rem;font-weight:700;color:var(--muted);">No matching quizzes assigned to this class yet.</p>') +
+                : '<p style="font-size:0.88rem;font-weight:700;color:var(--muted);">No matching Class ' + lockedStd + ' quizzes assigned to this class yet.</p>') +
             '</div>';
           }).join('') +
         '</div>';
@@ -2785,7 +3021,7 @@
 
       var main = '<section>' +
         '<div class="section-head">' +
-          '<div><h1 class="section-title">Explore Subjects</h1><p class="section-sub">Click a subject card to filter quizzes below.</p></div>' +
+          '<div><h1 class="section-title">Explore Subjects</h1><p class="section-sub">Click a subject card to filter Class ' + lockedStd + ' quizzes below.</p></div>' +
           (ui.studentSubjectFilter !== 'all'
             ? '<button type="button" class="btn btn-sm btn-soft" data-action="filter-subject" data-val="all">Show All Subjects</button>'
             : '') +
@@ -2793,18 +3029,13 @@
         '<div class="subject-grid" style="margin-bottom:28px;">' + subjectCardsHtml + '</div>' +
         '<div class="section-head">' +
           '<div><h2 class="section-title">Practice Quizzes' + (ui.studentSubjectFilter !== 'all' ? ' — ' + esc(ui.studentSubjectFilter) : '') + '</h2>' +
-            '<p class="section-sub">' + (ui.studentClassScope === 'all' ? 'Showing quizzes across Classes 1 to 8.' : 'Showing practice quizzes for Class ' + student.standard + '.') + '</p>' +
-          '</div>' +
-          '<div style="display:flex;gap:6px;">' +
-            '<button type="button" class="btn btn-sm ' + (ui.studentClassScope === 'mine' ? 'btn-yellow' : 'btn-soft') + '" data-action="class-scope" data-val="mine">Class ' + student.standard + '</button>' +
-            '<button type="button" class="btn btn-sm ' + (ui.studentClassScope === 'all' ? 'btn-yellow' : 'btn-soft') + '" data-action="class-scope" data-val="all">All Classes</button>' +
+            '<p class="section-sub">Showing practice quizzes for Class ' + lockedStd + ' only.</p>' +
           '</div>' +
         '</div>' +
         (showingPool.length
           ? '<div class="grid-2">' + practiceHtml + '</div>'
           : '<div class="empty-state">' +
-              '<p style="margin-bottom:10px;">No practice quizzes found specifically for Class ' + student.standard + (ui.studentSubjectFilter !== 'all' ? ' in ' + esc(ui.studentSubjectFilter) : '') + '.</p>' +
-              '<button type="button" class="btn btn-sm btn-yellow" data-action="class-scope" data-val="all">Browse All Classes</button>' +
+              '<p>No practice quizzes available for Class ' + lockedStd + (ui.studentSubjectFilter !== 'all' ? ' in ' + esc(ui.studentSubjectFilter) : '') + ' yet.</p>' +
             '</div>') +
         teacherClassSections +
       '</section>';
@@ -2815,7 +3046,7 @@
     function renderQuizGameplay(student) {
       var p = ui.play;
       var quiz = state.quizzes.find(function (q) { return q.id === p.quizId; });
-      if (!quiz || !quiz.questions.length) {
+      if (!quiz || !quiz.questions.length || Number(quiz.standard) !== Number(student.standard)) {
         stopTimer();
         p.active = false;
         return renderStudentHome(student);
@@ -2931,13 +3162,14 @@
     }
 
     function renderStudentJoinClass(student) {
+      var lockedStd = Number(student.standard);
       var joinedClasses = state.classes.filter(function (cl) {
-        return student.joinedClassCodes.indexOf(cl.joinCode) !== -1;
+        return student.joinedClassCodes.indexOf(cl.joinCode) !== -1 && Number(cl.standard) === lockedStd;
       });
 
       var joinedHtml = joinedClasses.map(function (cl) {
         var qCount = (cl.assignedQuizIds || []).filter(function (id) {
-          return state.quizzes.some(function (q) { return q.id === id; });
+          return state.quizzes.some(function (q) { return q.id === id && Number(q.standard) === lockedStd; });
         }).length;
         return '<div class="card card-tint-mint" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
           '<div>' +
@@ -2959,7 +3191,7 @@
       return '<div style="max-width:740px;margin:0 auto;">' +
         '<div class="card card-lg card-tint-sun" style="margin-bottom:24px;">' +
           '<h1 style="font-size:1.7rem;font-weight:900;">Join a Teacher’s Class</h1>' +
-          '<p class="section-sub" style="margin-bottom:18px;">Enter the 6-character Join Code shared by your teacher to unlock all quizzes assigned to that class.</p>' +
+          '<p class="section-sub" style="margin-bottom:18px;">Enter the 6-character Join Code for a Class ' + lockedStd + ' teacher class to unlock its quizzes.</p>' +
           '<form data-form="join-class" novalidate style="display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;">' +
             '<input class="input" type="text" maxlength="6" placeholder="e.g. AB4K9P" value="' + esc(ui.joinCodeInput) + '" data-bind="joinCodeInput" style="flex:1;min-width:200px;text-transform:uppercase;font-family:ui-monospace,monospace;font-weight:900;font-size:1.25rem;letter-spacing:0.18em;text-align:center;" />' +
             '<button type="submit" class="btn btn-yellow" style="min-height:48px;padding:0 28px;">Join Class</button>' +
@@ -3081,7 +3313,7 @@
       stopTimer();
       var student = getCurrentStudent();
       var quiz = state.quizzes.find(function (q) { return q.id === quizId; });
-      if (!student || !quiz || !quiz.questions.length) return;
+      if (!student || !quiz || !quiz.questions.length || Number(quiz.standard) !== Number(student.standard)) return;
 
       var diffKey = student.difficulty || 'medium';
       var totalSec = (DIFFICULTIES[diffKey] || DIFFICULTIES.medium).seconds;
@@ -3256,11 +3488,80 @@
         ui.adminProfileErr = '';
         ui.interactionMsg = '';
         ui.interactionErr = '';
+        ui.adminReqMsg = '';
         if (state.session.adminTab === 'quiz' && ui.builder.target !== 'admin') {
           resetBuilder('admin', null);
         }
         saveState();
         render();
+      } else if (action === 'admin-req-filter') {
+        ui.adminReqFilter = el.getAttribute('data-val');
+        ui.adminReqMsg = '';
+        render();
+      } else if (action === 'admin-approve-sub') {
+        var appId = el.getAttribute('data-id');
+        var appSub = state.submissions.find(function (s) { return s.id === appId; });
+        if (appSub && appSub.status === 'pending') {
+          var appNote = (ui.adminReqNotes[appId] || '').trim();
+          appSub.status = 'approved';
+          appSub.reviewedAt = new Date().toISOString();
+          appSub.adminNote = appNote;
+          if (appSub.type === 'quiz') {
+            var existingQuiz = state.quizzes.find(function (q) { return q.id === appSub.quizId; });
+            if (existingQuiz) {
+              existingQuiz.isTemplate = true;
+              existingQuiz.title = appSub.quizTitle;
+              existingQuiz.subject = appSub.subject;
+              existingQuiz.standard = Number(appSub.standard);
+              existingQuiz.questions = (appSub.questions || []).map(function (q) {
+                return { text: q.text, options: q.options.slice(), correctIndex: q.correctIndex, explanation: q.explanation || '' };
+              });
+            } else {
+              state.quizzes.unshift({
+                id: appSub.quizId || uid('quiz'),
+                title: appSub.quizTitle,
+                subject: appSub.subject,
+                standard: Number(appSub.standard),
+                owner: 'admin',
+                ownerName: appSub.teacherName || 'Curriculum Library',
+                isTemplate: true,
+                createdAt: new Date().toISOString(),
+                questions: (appSub.questions || []).map(function (q) {
+                  return { text: q.text, options: q.options.slice(), correctIndex: q.correctIndex, explanation: q.explanation || '' };
+                })
+              });
+            }
+            ui.adminReqMsg = 'Approved quiz "' + appSub.quizTitle + '" — now published in Templates & Class ' + appSub.standard + ' Practice Quizzes!';
+          } else {
+            var dupSite = state.interactions.some(function (it) {
+              return it.url.toLowerCase() === appSub.siteUrl.toLowerCase();
+            });
+            if (!dupSite) {
+              state.interactions.push({
+                id: uid('int'),
+                name: appSub.siteName,
+                url: appSub.siteUrl,
+                instructions: appSub.instructions
+              });
+            }
+            ui.adminReqMsg = 'Approved website "' + appSub.siteName + '" — now live in every Student’s Interactions tab!';
+          }
+          delete ui.adminReqNotes[appId];
+          saveState();
+          render();
+        }
+      } else if (action === 'admin-reject-sub') {
+        var rejId = el.getAttribute('data-id');
+        var rejSub = state.submissions.find(function (s) { return s.id === rejId; });
+        if (rejSub && rejSub.status === 'pending') {
+          rejSub.status = 'rejected';
+          rejSub.reviewedAt = new Date().toISOString();
+          rejSub.adminNote = (ui.adminReqNotes[rejId] || '').trim();
+          ui.adminReqMsg = 'Declined request "' + (rejSub.type === 'quiz' ? rejSub.quizTitle : rejSub.siteName) + '".';
+          delete ui.adminReqNotes[rejId];
+          saveState();
+          render();
+        }
       } else if (action === 'enter-demo') {
         stopTimer();
         ui.play.active = false;
@@ -3360,10 +3661,49 @@
       else if (action === 'teacher-tab') {
         state.session.teacherTab = el.getAttribute('data-tab');
         ui.teacherAssignMsg = '';
+        ui.quizRequestMsg = '';
+        ui.siteRequestMsg = '';
+        ui.siteRequestErr = '';
         ui.confirmDeleteId = null;
         if (state.session.teacherTab === 'create' && ui.builder.target !== 'teacher') {
           resetBuilder('teacher', null);
         }
+        saveState();
+        render();
+      } else if (action === 'teacher-request-quiz') {
+        var rqId = el.getAttribute('data-id');
+        var rqObj = state.quizzes.find(function (q) { return q.id === rqId; });
+        if (rqObj) {
+          var alreadyPending = state.submissions.some(function (s) {
+            return s.type === 'quiz' && s.quizId === rqId && s.status === 'pending';
+          });
+          if (!alreadyPending) {
+            state.submissions.unshift({
+              id: uid('sub'),
+              type: 'quiz',
+              teacherName: state.session.teacherName || 'Teacher',
+              status: 'pending',
+              createdAt: new Date().toISOString(),
+              reviewedAt: null,
+              adminNote: '',
+              quizId: rqObj.id,
+              quizTitle: rqObj.title,
+              subject: rqObj.subject,
+              standard: Number(rqObj.standard),
+              questions: rqObj.questions.map(function (q) {
+                return { text: q.text, options: q.options.slice(), correctIndex: q.correctIndex, explanation: q.explanation || '' };
+              })
+            });
+            ui.quizRequestMsg = 'Sent upload request for "' + rqObj.title + '"!';
+            saveState();
+            render();
+          }
+        }
+      } else if (action === 'teacher-cancel-sub') {
+        var cSubId = el.getAttribute('data-id');
+        state.submissions = state.submissions.filter(function (s) {
+          return !(s.id === cSubId && s.status === 'pending');
+        });
         saveState();
         render();
       } else if (action === 'teacher-class-std') {
@@ -3471,20 +3811,9 @@
           saveState();
           render();
         }
-      } else if (action === 'student-set-class') {
-        var stu = getCurrentStudent();
-        if (stu) {
-          stu.standard = Number(el.getAttribute('data-val'));
-          ui.studentClassScope = 'mine';
-          saveState();
-          render();
-        }
       } else if (action === 'filter-subject') {
         var sval = el.getAttribute('data-val');
         ui.studentSubjectFilter = (ui.studentSubjectFilter === sval && sval !== 'all') ? 'all' : sval;
-        render();
-      } else if (action === 'class-scope') {
-        ui.studentClassScope = el.getAttribute('data-val');
         render();
       } else if (action === 'start-quiz') {
         startQuiz(el.getAttribute('data-id'));
@@ -3572,6 +3901,18 @@
       var intField = el.getAttribute('data-int');
       if (intField) {
         ui.interactionDraft[intField] = el.value;
+        return;
+      }
+
+      var reqSiteField = el.getAttribute('data-reqsite');
+      if (reqSiteField) {
+        ui.siteRequestDraft[reqSiteField] = el.value;
+        return;
+      }
+
+      var reqNoteId = el.getAttribute('data-reqnote');
+      if (reqNoteId) {
+        ui.adminReqNotes[reqNoteId] = el.value;
       }
     });
 
@@ -3634,7 +3975,6 @@
         state.session.studentTab = 'dashboard';
         ui.loginError = '';
         ui.studentSubjectFilter = 'all';
-        ui.studentClassScope = 'mine';
         saveState();
         render();
       }
@@ -3892,6 +4232,11 @@
           render();
           return;
         }
+        if (Number(match.standard) !== Number(student.standard)) {
+          ui.joinErr = 'This class code is for Class ' + match.standard + ', but your account is locked to Class ' + student.standard + '.';
+          render();
+          return;
+        }
         if (student.joinedClassCodes.indexOf(match.joinCode) !== -1) {
           ui.joinMsg = 'You are already joined in ' + match.name + '.';
           ui.joinCodeInput = '';
@@ -3900,8 +4245,49 @@
         }
         student.joinedClassCodes.push(match.joinCode);
         ui.joinCodeInput = '';
-        var qCnt = (match.assignedQuizIds || []).filter(function (id) { return state.quizzes.some(function (q) { return q.id === id; }); }).length;
+        var qCnt = (match.assignedQuizIds || []).filter(function (id) {
+          return state.quizzes.some(function (q) { return q.id === id && Number(q.standard) === Number(student.standard); });
+        }).length;
         ui.joinMsg = 'Joined "' + match.name + '"! ' + qCnt + ' assigned quiz' + (qCnt === 1 ? '' : 'zes') + ' unlocked on your dashboard.';
+        saveState();
+        render();
+      }
+
+      else if (type === 'request-website') {
+        ui.siteRequestErr = '';
+        ui.siteRequestMsg = '';
+        var rName = ui.siteRequestDraft.name.trim();
+        var rUrl = safeUrl(ui.siteRequestDraft.url);
+        var rInst = ui.siteRequestDraft.instructions.trim();
+        if (!rName) {
+          ui.siteRequestErr = 'Please enter a Website Name.';
+          render();
+          return;
+        }
+        if (!rUrl) {
+          ui.siteRequestErr = 'Please enter a valid http/https Website URL.';
+          render();
+          return;
+        }
+        if (!rInst) {
+          ui.siteRequestErr = 'Please add brief How to Interact instructions.';
+          render();
+          return;
+        }
+        state.submissions.unshift({
+          id: uid('sub'),
+          type: 'website',
+          teacherName: state.session.teacherName || 'Teacher',
+          status: 'pending',
+          createdAt: new Date().toISOString(),
+          reviewedAt: null,
+          adminNote: '',
+          siteName: rName,
+          siteUrl: rUrl,
+          instructions: rInst
+        });
+        ui.siteRequestDraft = { name: '', url: '', instructions: '' };
+        ui.siteRequestMsg = 'Website request "' + rName + '" sent for library review!';
         saveState();
         render();
       }
