@@ -1,0 +1,4002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyCraft Neo — Classes 1 to 8 Study Studio</title>
+  <meta name="description" content="Offline-ready interactive educational study studio for Classes 1 to 8 with quizzes, teacher classes, custom SVG avatars, and browser storage." />
+  <meta property="og:title" content="StudyCraft Neo — Classes 1 to 8 Study Studio" />
+  <meta property="og:description" content="Offline-ready interactive educational study studio for Classes 1 to 8 with quizzes, teacher classes, custom SVG avatars, and browser storage." />
+  <meta property="og:type" content="website" />
+  <style>
+    /* =====================================================================
+       STUDYRAFT NEO — Tactile Neo-Brutalist Offline Design System
+       Zero external fonts, libraries, or network calls.
+       ===================================================================== */
+    :root {
+      --bg: #FDF8EE;
+      --surface: #FFFFFF;
+      --ink: #1E1E1E;
+      --muted: #57534E;
+      --soft-cream: #F6EFE0;
+      --border: 2.5px solid #1E1E1E;
+      --shadow: 4px 4px 0px #1E1E1E;
+      --shadow-lg: 6px 6px 0px #1E1E1E;
+      --shadow-sm: 2px 2px 0px #1E1E1E;
+
+      /* Core Accents */
+      --sun: #FFD449;
+      --sun-hover: #FFC824;
+      --mint: #10B981;
+      --coral: #F43F5E;
+      --blue: #3B82F6;
+      --navy: #1E3A8A;
+      --amber: #F59E0B;
+      --pink: #F472B6;
+      --purple: #8B5CF6;
+
+      /* Subject Colors */
+      --subj-math: #3B82F6;
+      --subj-math-bg: #DBEAFE;
+      --subj-physics: #1E3A8A;
+      --subj-physics-bg: #DCE6FF;
+      --subj-chem: #10B981;
+      --subj-chem-bg: #D1FAE5;
+      --subj-bio: #F59E0B;
+      --subj-bio-bg: #FEF3C7;
+      --subj-history: #F43F5E;
+      --subj-history-bg: #FFE4E6;
+      --subj-geo: #F472B6;
+      --subj-geo-bg: #FCE7F3;
+      --subj-gsci: #0D9488;
+      --subj-gsci-bg: #CCFBF1;
+      --subj-mental: #6366F1;
+      --subj-mental-bg: #E0E7FF;
+
+      --radius-card: 20px;
+      --radius-inner: 14px;
+      --radius-pill: 9999px;
+      --font-display: "Trebuchet MS", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-body: "Segoe UI", "Avenir", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image: radial-gradient(rgba(30, 30, 30, 0.08) 1.2px, transparent 1.2px);
+      background-size: 22px 22px;
+      color: var(--ink);
+      font-family: var(--font-body);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, .display-font {
+      font-family: var(--font-display);
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid #1E1E1E;
+      outline-offset: 2px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 20px 24px 44px;
+    }
+
+    /* Cards & Surfaces (borderless full-width feel) */
+    .card {
+      background: var(--surface);
+      border: 0;
+      border-radius: var(--radius-card);
+      box-shadow: 0 2px 10px rgba(30, 30, 30, 0.06);
+      padding: 20px;
+    }
+
+    .card-lg {
+      box-shadow: 0 4px 16px rgba(30, 30, 30, 0.08);
+      padding: 24px;
+    }
+
+    .card-flat {
+      background: var(--soft-cream);
+      border: 0;
+      border-radius: var(--radius-inner);
+      padding: 14px 16px;
+    }
+
+    .card-tint-sun { background: #FFF6D1; }
+    .card-tint-blue { background: #EFF6FF; }
+    .card-tint-mint { background: #ECFDF5; }
+    .card-tint-pink { background: #FDF2F8; }
+
+    /* Buttons (Tactile Pill-Shaped) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      min-height: 42px;
+      border-radius: var(--radius-pill);
+      border: var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 0.92rem;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      white-space: nowrap;
+      text-decoration: none;
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.12s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.12s ease;
+      user-select: none;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0px #1E1E1E;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0px #1E1E1E;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-sm:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px #1E1E1E;
+    }
+
+    .btn-sm:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px #1E1E1E;
+    }
+
+    .btn-lg {
+      min-height: 50px;
+      padding: 13px 26px;
+      font-size: 1rem;
+      width: 100%;
+    }
+
+    .btn-yellow { background: var(--sun); }
+    .btn-yellow:hover:not(:disabled) { background: var(--sun-hover); }
+    .btn-dark { background: var(--ink); color: #FFFFFF; }
+    .btn-blue { background: var(--blue); color: #FFFFFF; }
+    .btn-navy { background: var(--navy); color: #FFFFFF; }
+    .btn-mint { background: var(--mint); color: #FFFFFF; }
+    .btn-coral { background: var(--coral); color: #FFFFFF; }
+    .btn-pink { background: #F9A8D4; color: var(--ink); }
+    .btn-amber { background: #FCD34D; color: var(--ink); }
+    .btn-soft { background: var(--soft-cream); color: var(--ink); }
+
+    .btn-icon {
+      min-height: 38px;
+      width: 38px;
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(253, 248, 238, 0.96);
+      border-bottom: 1.5px solid rgba(30, 30, 30, 0.1);
+      backdrop-filter: blur(6px);
+    }
+
+    .topbar-inner {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.32rem;
+      color: var(--ink);
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      background: var(--sun);
+      box-shadow: 2.5px 2.5px 0 var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      min-height: 38px;
+      border-radius: var(--radius-pill);
+      border: 2.5px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .nav-pill:hover {
+      background: #FFFFFF;
+      border-color: var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .nav-pill.active {
+      background: var(--sun);
+      border-color: var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Form Controls */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      font-weight: 800;
+      font-size: 0.86rem;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: var(--border);
+      border-radius: 14px;
+      background: #FFFFFF;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 0.95rem;
+      box-shadow: 2px 2px 0 rgba(30, 30, 30, 0.14);
+      transition: box-shadow 0.12s ease, transform 0.12s ease;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      outline: none;
+      box-shadow: 3px 3px 0 var(--ink);
+      transform: translate(-1px, -1px);
+    }
+
+    .textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .pw-wrap .input {
+      padding-right: 48px;
+    }
+
+    .pw-eye {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      background: var(--soft-cream);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .pw-eye:hover {
+      background: var(--sun);
+    }
+
+    /* Pill Toggle & Class Selector */
+    .toggle-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      background: var(--soft-cream);
+      border: var(--border);
+      border-radius: var(--radius-pill);
+      box-shadow: inset 0 2px 0 rgba(30,30,30,0.06);
+      margin-bottom: 20px;
+    }
+
+    .toggle-btn {
+      min-height: 40px;
+      border-radius: var(--radius-pill);
+      border: 2px solid transparent;
+      background: transparent;
+      font-weight: 800;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .toggle-btn.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-color: var(--ink);
+      box-shadow: 2px 2px 0 rgba(30, 30, 30, 0.25);
+    }
+
+    .class-pills {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .class-pills.compact {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .class-pill {
+      min-height: 40px;
+      border: var(--border);
+      border-radius: var(--radius-pill);
+      background: #FFFFFF;
+      font-weight: 900;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: all 0.1s ease;
+      padding: 4px 0;
+    }
+
+    .class-pill:hover {
+      background: #FFF6D1;
+    }
+
+    .class-pill.active {
+      background: var(--blue);
+      color: #FFFFFF;
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    /* Tags & Inline Notices */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--ink);
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: var(--soft-cream);
+      color: var(--ink);
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .notice {
+      padding: 12px 15px;
+      border: var(--border);
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .notice-err { background: #FFE4E6; color: #9F1239; }
+    .notice-ok  { background: #D1FAE5; color: #065F46; }
+    .notice-info { background: #DBEAFE; color: #1E3A8A; }
+
+    /* Login Layout — full-screen edge-to-edge without heavy black frame */
+    .login-stage {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 0;
+      background: #FFFFFF;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+      background: #FFFFFF;
+    }
+
+    .login-left {
+      background: var(--sun);
+      border-right: 0;
+      padding: 48px clamp(24px, 5vw, 64px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .login-right {
+      padding: 48px clamp(24px, 5vw, 64px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: #FFFFFF;
+    }
+
+    .login-right > * {
+      max-width: 480px;
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .setup-stage {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg);
+    }
+
+    .setup-card {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .hero-title {
+      font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+      font-weight: 900;
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-sub {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: #292524;
+      margin-top: 10px;
+      max-width: 36ch;
+    }
+
+    .subject-mini-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .subject-chip {
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--ink);
+      font-size: 0.78rem;
+      font-weight: 800;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    /* Section Headers */
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .section-sub {
+      font-size: 0.92rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    /* Student Dashboard Layout */
+    .student-layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .sidebar-sticky {
+      position: sticky;
+      top: 86px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-box {
+      border: 0;
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(30, 30, 30, 0.06);
+    }
+
+    .stat-num {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 900;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-lbl {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--ink);
+      margin-top: 3px;
+    }
+
+    /* Difficulty Buttons */
+    .diff-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .diff-btn {
+      padding: 9px 6px;
+      border-radius: 14px;
+      border: 2px solid var(--ink);
+      background: #FFFFFF;
+      cursor: pointer;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.78rem;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: all 0.1s ease;
+    }
+
+    .diff-btn span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .diff-btn.active[data-diff="easy"] { background: #A7F3D0; }
+    .diff-btn.active[data-diff="medium"] { background: #FDE68A; }
+    .diff-btn.active[data-diff="hard"] { background: #FECDD3; }
+    .diff-btn.active span { color: var(--ink); }
+
+    /* Subject Cards (Color-coded!) */
+    .subject-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .subject-card {
+      position: relative;
+      text-align: left;
+      border: 0;
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: 0 3px 10px rgba(30, 30, 30, 0.08);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.12s ease;
+    }
+
+    .subject-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(30, 30, 30, 0.12);
+    }
+
+    .subject-card:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 4px rgba(30, 30, 30, 0.08);
+    }
+
+    .subject-card.selected {
+      outline: 3px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .subject-card-title {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.08rem;
+      line-height: 1.15;
+    }
+
+    .subject-card-meta {
+      font-size: 0.78rem;
+      font-weight: 700;
+      opacity: 0.92;
+      margin-top: 3px;
+    }
+
+    .subject-icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 0;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(30, 30, 30, 0.08);
+    }
+
+    /* Quiz Cards */
+    .quiz-card {
+      background: #FFFFFF;
+      border: 0;
+      border-radius: 18px;
+      box-shadow: 0 2px 10px rgba(30, 30, 30, 0.06);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .quiz-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(30, 30, 30, 0.1);
+    }
+
+    .quiz-stripe {
+      height: 8px;
+      border-radius: 999px;
+      border: 0;
+      margin-bottom: 10px;
+    }
+
+    .quiz-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    /* Gameplay Screen */
+    .play-shell {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .timer-track {
+      width: 100%;
+      height: 14px;
+      border-radius: var(--radius-pill);
+      border: 2.5px solid var(--ink);
+      background: var(--soft-cream);
+      overflow: hidden;
+      margin: 14px 0 6px;
+    }
+
+    .timer-fill {
+      height: 100%;
+      background: var(--mint);
+      transition: width 0.25s linear, background-color 0.2s ease;
+    }
+
+    .option-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .option-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-align: left;
+      padding: 14px 18px;
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      background: #FFFFFF;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 3.5px 3.5px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: #FFF8DC;
+      transform: translate(-1px, -1px);
+      box-shadow: 4.5px 4.5px 0 var(--ink);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-letter {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 2.5px solid var(--ink);
+      background: var(--soft-cream);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .option-btn.opt-correct {
+      background: #A7F3D0;
+      color: #064E3B;
+    }
+
+    .option-btn.opt-correct .option-letter {
+      background: #10B981;
+      color: #FFFFFF;
+    }
+
+    .option-btn.opt-wrong {
+      background: #FECDD3;
+      color: #881337;
+    }
+
+    .option-btn.opt-wrong .option-letter {
+      background: #F43F5E;
+      color: #FFFFFF;
+    }
+
+    .option-status {
+      margin-left: auto;
+      font-size: 0.8rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    /* Avatar Customizer */
+    .avatar-layout {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .avatar-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 280px;
+      margin: 0 auto 16px;
+      border: 3px solid var(--ink);
+      border-radius: 26px;
+      box-shadow: 6px 6px 0 var(--ink);
+      overflow: hidden;
+      background: #FFF6D1;
+    }
+
+    .avatar-mini {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 10px;
+      border: 2.5px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 3px 3px 0 var(--ink);
+      overflow: hidden;
+    }
+
+    .avatar-xs {
+      width: 40px;
+      height: 40px;
+      border: 2px solid var(--ink);
+      border-radius: 11px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .swatch {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2.5px solid var(--ink);
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 0.1s ease;
+      padding: 0;
+    }
+
+    .swatch:hover {
+      transform: scale(1.08);
+    }
+
+    .swatch.active {
+      outline: 3.5px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .choice-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-pill {
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--ink);
+      background: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.84rem;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: all 0.1s ease;
+    }
+
+    .choice-pill.active {
+      background: var(--sun);
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    /* Two-column Teacher Builder */
+    .builder-layout {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .q-editor-card {
+      background: var(--soft-cream);
+      border: 0;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(30, 30, 30, 0.05);
+    }
+
+    .opt-edit-row {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .ans-radio {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 2.5px solid var(--ink);
+      background: #FFFFFF;
+      font-family: var(--font-display);
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ans-radio.selected {
+      background: var(--mint);
+      color: #FFFFFF;
+    }
+
+    /* Class Code Display */
+    .code-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      background: var(--sun);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.14em;
+      box-shadow: 2.5px 2.5px 0 var(--ink);
+    }
+
+    .divider {
+      border: 0;
+      border-top: 2px dashed rgba(30, 30, 30, 0.22);
+      margin: 16px 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 20px;
+      border: 1.5px dashed rgba(30, 30, 30, 0.2);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.7);
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .student-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border: 1.5px solid rgba(30, 30, 30, 0.1);
+      border-radius: 12px;
+      background: #FFFFFF;
+      margin-bottom: 8px;
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border: 1.5px solid rgba(30, 30, 30, 0.1);
+      border-radius: 12px;
+      background: #FFFFFF;
+      margin-bottom: 7px;
+      cursor: pointer;
+    }
+
+    .checklist-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #10B981;
+      cursor: pointer;
+    }
+
+    /* SVG Orbit Animation */
+    @keyframes orbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .orbit-spin {
+      transform-origin: 100px 100px;
+      animation: orbitSpin 12s linear infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orbit-spin { animation: none; }
+      * { transition-duration: 0.01ms !important; }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .student-layout,
+      .avatar-layout,
+      .builder-layout {
+        grid-template-columns: 1fr;
+      }
+      .sidebar-sticky {
+        position: static;
+      }
+      .subject-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 820px) {
+      .login-card {
+        grid-template-columns: 1fr;
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      .login-left {
+        border-right: 0;
+        border-bottom: 0;
+        padding: 28px 20px 24px;
+      }
+      .login-right {
+        padding: 24px 20px 36px;
+        justify-content: flex-start;
+      }
+      .setup-stage {
+        padding: 0;
+        align-items: stretch;
+        background: var(--surface);
+      }
+      .setup-card {
+        max-width: 100%;
+        border-radius: 0;
+        box-shadow: none;
+        padding: 24px 20px;
+      }
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .subject-grid {
+        grid-template-columns: 1fr;
+      }
+      .class-pills {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .topbar-inner {
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .container {
+        padding: 12px 10px 32px;
+      }
+      .card, .card-lg {
+        padding: 16px 14px;
+        border-radius: 16px;
+      }
+      .quiz-card {
+        padding: 14px;
+        border-radius: 16px;
+      }
+      .subject-card {
+        padding: 14px 16px;
+        border-radius: 16px;
+      }
+      .hero-title {
+        font-size: 1.75rem;
+      }
+      .login-left {
+        gap: 16px;
+        padding: 22px 16px 20px;
+      }
+      .login-right {
+        padding: 20px 16px 32px;
+      }
+      .nav-pills {
+        width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =====================================================================
+       CONSTANTS & METADATA
+       ===================================================================== */
+    var STORAGE_KEY = 'studycraft_neo_data_v1';
+
+    var SUBJECT_CARDS = [
+      { key: 'Mathematics', label: 'Mathematics', bg: '#3B82F6', text: '#FFFFFF', soft: '#DBEAFE', desc: 'Numbers, logic & geometry', icon: 'math' },
+      { key: 'Physics', label: 'Physics', bg: '#1E3A8A', text: '#FFFFFF', soft: '#DCE6FF', desc: 'Motion, energy & forces', icon: 'physics' },
+      { key: 'Chemistry', label: 'Chemistry', bg: '#10B981', text: '#FFFFFF', soft: '#D1FAE5', desc: 'Matter, reactions & atoms', icon: 'chem' },
+      { key: 'Biology', label: 'Biology', bg: '#F59E0B', text: '#1E1E1E', soft: '#FEF3C7', desc: 'Plants, cells & ecosystems', icon: 'bio' },
+      { key: 'History', label: 'History', bg: '#F43F5E', text: '#FFFFFF', soft: '#FFE4E6', desc: 'Events, cultures & heritage', icon: 'history' },
+      { key: 'Geography', label: 'Geography', bg: '#F472B6', text: '#1E1E1E', soft: '#FCE7F3', desc: 'Maps, climate & continents', icon: 'geo' }
+    ];
+
+    var ALL_SUBJECTS = [
+      'Mathematics',
+      'Physics',
+      'Chemistry',
+      'Biology',
+      'History',
+      'Geography',
+      'General Science',
+      'Mental Ability'
+    ];
+
+    var SUBJECT_META = {
+      'Mathematics':     { color: '#3B82F6', soft: '#DBEAFE', text: '#FFFFFF' },
+      'Physics':         { color: '#1E3A8A', soft: '#DCE6FF', text: '#FFFFFF' },
+      'Chemistry':       { color: '#10B981', soft: '#D1FAE5', text: '#FFFFFF' },
+      'Biology':         { color: '#F59E0B', soft: '#FEF3C7', text: '#1E1E1E' },
+      'History':         { color: '#F43F5E', soft: '#FFE4E6', text: '#FFFFFF' },
+      'Geography':       { color: '#F472B6', soft: '#FCE7F3', text: '#1E1E1E' },
+      'General Science': { color: '#0D9488', soft: '#CCFBF1', text: '#FFFFFF' },
+      'Mental Ability':  { color: '#6366F1', soft: '#E0E7FF', text: '#FFFFFF' }
+    };
+
+    var DIFFICULTIES = {
+      easy:   { label: 'Easy',   seconds: 30, points: 10 },
+      medium: { label: 'Medium', seconds: 20, points: 15 },
+      hard:   { label: 'Hard',   seconds: 12, points: 20 }
+    };
+
+    var SKIN_TONES = ['#FFDFC4', '#F3C8A0', '#E0AC69', '#C68642', '#9C6239', '#6B3E26'];
+    var HAIR_COLORS = ['#1E1E1E', '#4A2C2A', '#8D5524', '#C68642', '#E5B25D', '#B91C1C', '#2563EB', '#7C3AED'];
+    var OUTFIT_COLORS = ['#3B82F6', '#1E3A8A', '#10B981', '#F59E0B', '#F43F5E', '#F472B6', '#8B5CF6', '#1E1E1E'];
+    var BG_THEMES = [
+      { key: 'cream',    label: 'Cream',    bg: '#FFF6D1', accent: '#FFD449' },
+      { key: 'sky',      label: 'Sky',      bg: '#DBEAFE', accent: '#60A5FA' },
+      { key: 'mint',     label: 'Mint',     bg: '#D1FAE5', accent: '#34D399' },
+      { key: 'sunset',   label: 'Sunset',   bg: '#FFE4E6', accent: '#FB7185' },
+      { key: 'lavender', label: 'Lavender', bg: '#EDE9FE', accent: '#A78BFA' },
+      { key: 'peach',    label: 'Peach',    bg: '#FFEDD5', accent: '#FB923C' }
+    ];
+    var ORBITS = ['None', 'Ring', 'Dots', 'Sparkle'];
+    var HAIR_STYLES = ['Short', 'Curly', 'Bob', 'Spiky', 'Ponytail', 'Bun'];
+    var OUTFIT_STYLES = ['Tee', 'Hoodie', 'Jacket', 'Dress', 'Lab Coat', 'Varsity'];
+    var ACCESSORIES = ['None', 'Glasses', 'Sunglasses', 'Cap', 'Crown', 'Headset', 'Bow'];
+
+    var DEFAULT_AVATAR = {
+      skin: '#F3C8A0',
+      hairColor: '#1E1E1E',
+      outfitColor: '#3B82F6',
+      orbit: 'Sparkle',
+      hairStyle: 'Short',
+      outfit: 'Hoodie',
+      accessory: 'Glasses',
+      bg: 'cream'
+    };
+
+    /* =====================================================================
+       DEFAULT SEED DATA
+       ===================================================================== */
+    function buildDefaultState() {
+      return {
+        admin: {
+          name: 'Admin_Teacher',
+          password: 'Admin@123',
+          setupComplete: false
+        },
+        quizzes: [
+          {
+            id: 'quiz_class5_science',
+            title: 'Class 5 General Science',
+            subject: 'General Science',
+            standard: 5,
+            owner: 'admin',
+            ownerName: 'Curriculum Library',
+            isTemplate: true,
+            createdAt: '2026-01-10T09:00:00Z',
+            questions: [
+              {
+                text: 'Which gas do green plants absorb from the air during photosynthesis?',
+                options: ['Oxygen', 'Carbon dioxide', 'Nitrogen', 'Hydrogen'],
+                correctIndex: 1,
+                explanation: 'Plants take in carbon dioxide through tiny leaf pores called stomata and release oxygen.'
+              },
+              {
+                text: 'Which planet in our solar system is known as the Red Planet?',
+                options: ['Venus', 'Mars', 'Jupiter', 'Mercury'],
+                correctIndex: 1,
+                explanation: 'Mars looks reddish because its soil contains lots of iron oxide (rust).'
+              },
+              {
+                text: 'Which organ pumps blood to every part of the human body?',
+                options: ['Lungs', 'Brain', 'Heart', 'Stomach'],
+                correctIndex: 2,
+                explanation: 'The heart is a muscular organ that continuously pumps oxygen-rich blood through arteries.'
+              },
+              {
+                text: 'When liquid water turns into water vapour upon heating, the process is called:',
+                options: ['Condensation', 'Freezing', 'Evaporation', 'Melting'],
+                correctIndex: 2,
+                explanation: 'Evaporation changes water from liquid to gas when molecules gain enough heat energy.'
+              },
+              {
+                text: 'Which of these is a renewable source of energy?',
+                options: ['Coal', 'Petroleum', 'Solar energy', 'Natural gas'],
+                correctIndex: 2,
+                explanation: 'Sunlight renews naturally every day and does not run out like fossil fuels.'
+              },
+              {
+                text: 'A seesaw on a playground is an example of which simple machine?',
+                options: ['Pulley', 'Lever', 'Screw', 'Wheel and axle'],
+                correctIndex: 1,
+                explanation: 'A seesaw balances a load around a fixed pivot point called the fulcrum.'
+              },
+              {
+                text: 'Which two poles of a magnet attract each other?',
+                options: ['North and North', 'South and South', 'North and South', 'Both sides repel'],
+                correctIndex: 2,
+                explanation: 'Opposite magnetic poles attract, while like poles push each other away.'
+              },
+              {
+                text: 'Which vitamin do we mainly get when our skin is exposed to morning sunlight?',
+                options: ['Vitamin A', 'Vitamin B12', 'Vitamin C', 'Vitamin D'],
+                correctIndex: 3,
+                explanation: 'Vitamin D helps our body absorb calcium for strong bones and teeth.'
+              }
+            ]
+          },
+          {
+            id: 'quiz_class6_mental_math',
+            title: 'Class 6 Mental Ability and Math',
+            subject: 'Mathematics',
+            standard: 6,
+            owner: 'admin',
+            ownerName: 'Curriculum Library',
+            isTemplate: true,
+            createdAt: '2026-01-12T09:00:00Z',
+            questions: [
+              {
+                text: 'What comes next in the number pattern: 2, 6, 12, 20, 30, ___?',
+                options: ['36', '40', '42', '44'],
+                correctIndex: 2,
+                explanation: 'Differences increase by 2 each time: +4, +6, +8, +10, so next is 30 + 12 = 42.'
+              },
+              {
+                text: 'Which of the following numbers is a prime number?',
+                options: ['21', '29', '35', '39'],
+                correctIndex: 1,
+                explanation: '29 has only two positive factors: 1 and 29.'
+              },
+              {
+                text: 'What is the perimeter of a rectangle with length 9 cm and breadth 5 cm?',
+                options: ['14 cm', '28 cm', '45 cm', '24 cm'],
+                correctIndex: 1,
+                explanation: 'Perimeter = 2 × (length + breadth) = 2 × (9 + 5) = 28 cm.'
+              },
+              {
+                text: 'What is 3/4 expressed as a percentage?',
+                options: ['25%', '50%', '75%', '80%'],
+                correctIndex: 2,
+                explanation: 'Multiply 3/4 by 100 to get 75%.'
+              },
+              {
+                text: 'Find the odd one out: Triangle, Square, Cube, Pentagon.',
+                options: ['Triangle', 'Square', 'Cube', 'Pentagon'],
+                correctIndex: 2,
+                explanation: 'A cube is a 3D solid shape, whereas the others are flat 2D polygons.'
+              },
+              {
+                text: 'At exactly 3:00, what angle is formed between the hour hand and minute hand?',
+                options: ['60°', '90°', '120°', '180°'],
+                correctIndex: 1,
+                explanation: 'Each hour mark represents 30°; 3 × 30° = 90° (a right angle).'
+              },
+              {
+                text: 'If 4 notebooks cost ₹120, how much will 7 identical notebooks cost?',
+                options: ['₹180', '₹200', '₹210', '₹240'],
+                correctIndex: 2,
+                explanation: 'One notebook costs 120 ÷ 4 = ₹30, so 7 notebooks cost 7 × 30 = ₹210.'
+              },
+              {
+                text: 'Solve for x: 3x + 5 = 26',
+                options: ['6', '7', '8', '9'],
+                correctIndex: 1,
+                explanation: 'Subtract 5 from both sides to get 3x = 21, then divide by 3: x = 7.'
+              }
+            ]
+          }
+        ],
+        interactions: [
+          {
+            id: 'int_phet',
+            name: 'PhET Interactive Simulations',
+            url: 'https://phet.colorado.edu/',
+            instructions: '1. Choose a subject such as Physics, Chemistry, or Math.\n2. Pick a grade-level simulation like Circuit Construction Kit or Balancing Equations.\n3. Press Play and adjust sliders to observe how changing variables affects the result.'
+          },
+          {
+            id: 'int_geogebra',
+            name: 'GeoGebra',
+            url: 'https://www.geogebra.org/',
+            instructions: '1. Open the Geometry or Graphing Calculator workspace.\n2. Plot points, draw triangles, or type a simple rule like y = 2x + 1.\n3. Drag vertices on the canvas to watch angles, lengths, and slopes update live.'
+          }
+        ],
+        classes: [],
+        students: {},
+        session: {
+          role: null,
+          adminAuthenticated: false,
+          demoMode: null,
+          adminTab: 'home',
+          teacherTab: 'classes',
+          studentTab: 'dashboard',
+          teacherName: '',
+          studentKey: ''
+        }
+      };
+    }
+
+    /* =====================================================================
+       STORAGE HELPERS
+       ===================================================================== */
+    function loadState() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          var fresh = buildDefaultState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+          return fresh;
+        }
+        var parsed = JSON.parse(raw);
+        var fallback = buildDefaultState();
+        return {
+          admin: Object.assign({}, fallback.admin, parsed.admin || {}),
+          quizzes: Array.isArray(parsed.quizzes) ? parsed.quizzes : fallback.quizzes,
+          interactions: Array.isArray(parsed.interactions) ? parsed.interactions : fallback.interactions,
+          classes: Array.isArray(parsed.classes) ? parsed.classes : [],
+          students: parsed.students && typeof parsed.students === 'object' ? parsed.students : {},
+          session: Object.assign({}, fallback.session, parsed.session || {})
+        };
+      } catch (e) {
+        return buildDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota issues gracefully
+      }
+    }
+
+    var state = loadState();
+
+    /* Transient UI state (non-persistent view helpers) */
+    var ui = {
+      loginTab: 'student',
+      loginStudentName: '',
+      loginStudentClass: 5,
+      loginTeacherName: '',
+      loginTeacherPassword: '',
+      loginPwVisible: false,
+      loginError: '',
+
+      setupName: '',
+      setupPass: '',
+      setupPassConfirm: '',
+      setupPwVisible: false,
+      setupError: '',
+
+      adminProfileMsg: '',
+      adminProfileErr: '',
+      adminProfilePwVisible: false,
+      adminQuizSearch: '',
+      adminQuizStdFilter: 'all',
+
+      studentSubjectFilter: 'all',
+      studentClassScope: 'mine', // 'mine' | 'all'
+      joinCodeInput: '',
+      joinMsg: '',
+      joinErr: '',
+      avatarSavedMsg: '',
+
+      teacherClassName: '',
+      teacherClassStd: 5,
+      teacherClassMsg: '',
+      teacherClassErr: '',
+      teacherCopiedCode: '',
+      teacherTemplateSearch: '',
+      teacherTemplateStd: 'all',
+      teacherAssignTarget: {}, // quizId -> classId
+      teacherAssignMsg: '',
+      teacherManageClassId: null,
+
+      confirmDeleteId: null,
+
+      interactionDraft: { id: null, name: '', url: '', instructions: '' },
+      interactionMsg: '',
+      interactionErr: '',
+
+      // Shared Quiz Builder draft for Admin and Teacher
+      builder: {
+        target: null, // 'admin' | 'teacher'
+        editingId: null,
+        title: '',
+        subject: 'Mathematics',
+        standard: 5,
+        assignClassId: '',
+        questions: [emptyQuestion()],
+        msg: '',
+        err: ''
+      },
+
+      // Active Student Quiz Gameplay
+      play: {
+        active: false,
+        quizId: null,
+        index: 0,
+        timeLeft: 20,
+        timeTotal: 20,
+        answered: false,
+        selectedOption: null,
+        runCorrect: 0,
+        runPoints: 0,
+        runBestStreak: 0,
+        runStreak: 0,
+        answers: [], // { questionText, options, correctIndex, selectedOption, isCorrect, explanation }
+        finished: false,
+        timerId: null
+      }
+    };
+
+    function emptyQuestion() {
+      return {
+        text: '',
+        options: ['', '', '', ''],
+        correctIndex: 0,
+        explanation: ''
+      };
+    }
+
+    function resetBuilder(target, quiz) {
+      if (quiz) {
+        ui.builder = {
+          target: target,
+          editingId: quiz.id,
+          title: quiz.title,
+          subject: quiz.subject,
+          standard: quiz.standard,
+          assignClassId: '',
+          questions: quiz.questions.map(function (q) {
+            return {
+              text: q.text,
+              options: [q.options[0] || '', q.options[1] || '', q.options[2] || '', q.options[3] || ''],
+              correctIndex: typeof q.correctIndex === 'number' ? q.correctIndex : 0,
+              explanation: q.explanation || ''
+            };
+          }),
+          msg: '',
+          err: ''
+        };
+      } else {
+        ui.builder = {
+          target: target,
+          editingId: null,
+          title: '',
+          subject: 'Mathematics',
+          standard: 5,
+          assignClassId: '',
+          questions: [emptyQuestion(), emptyQuestion()],
+          msg: '',
+          err: ''
+        };
+      }
+    }
+
+    /* =====================================================================
+       UTILITIES
+       ===================================================================== */
+    function esc(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function uid(prefix) {
+      return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    }
+
+    function generateJoinCode() {
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      var existing = {};
+      state.classes.forEach(function (c) { existing[c.joinCode] = true; });
+      for (var tries = 0; tries < 200; tries++) {
+        var code = '';
+        for (var i = 0; i < 6; i++) {
+          code += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        if (!existing[code]) return code;
+      }
+      return 'ST' + Math.floor(1000 + Math.random() * 9000);
+    }
+
+    function safeUrl(raw) {
+      var s = String(raw || '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) return s;
+      if (/^[a-zA-Z0-9][a-zA-Z0-9.-]*\.[a-zA-Z]{2,}/.test(s)) return 'https://' + s;
+      return '';
+    }
+
+    function subjectInfo(subj) {
+      return SUBJECT_META[subj] || { color: '#3B82F6', soft: '#DBEAFE', text: '#FFFFFF' };
+    }
+
+    function quizMatchesSubjectCard(quiz, cardKey) {
+      if (cardKey === 'all') return true;
+      if (quiz.subject === cardKey) return true;
+      if (cardKey === 'Mathematics' && quiz.subject === 'Mental Ability') return true;
+      if ((cardKey === 'Biology' || cardKey === 'Chemistry' || cardKey === 'Physics') && quiz.subject === 'General Science') return true;
+      return false;
+    }
+
+    function getCurrentStudent() {
+      var key = state.session.studentKey;
+      if (key && state.students[key]) return state.students[key];
+      return null;
+    }
+
+    function ensureStudentProfile(name, standard) {
+      var clean = String(name || 'Student').trim();
+      var key = clean.toLowerCase();
+      if (!state.students[key]) {
+        state.students[key] = {
+          name: clean,
+          standard: Number(standard) || 5,
+          avatar: Object.assign({}, DEFAULT_AVATAR),
+          joinedClassCodes: [],
+          points: 0,
+          totalAnswered: 0,
+          totalCorrect: 0,
+          currentStreak: 0,
+          bestStreak: 0,
+          difficulty: 'medium',
+          quizHistory: []
+        };
+      } else {
+        state.students[key].name = clean;
+        if (standard) state.students[key].standard = Number(standard);
+        if (!state.students[key].avatar) state.students[key].avatar = Object.assign({}, DEFAULT_AVATAR);
+        if (!Array.isArray(state.students[key].joinedClassCodes)) state.students[key].joinedClassCodes = [];
+      }
+      return key;
+    }
+
+    function getStudentAccuracy(student) {
+      if (!student || !student.totalAnswered) return 0;
+      return Math.round((student.totalCorrect / student.totalAnswered) * 100);
+    }
+
+    function stopTimer() {
+      if (ui.play.timerId !== null) {
+        clearInterval(ui.play.timerId);
+        ui.play.timerId = null;
+      }
+    }
+
+    /* =====================================================================
+       INLINE SVG ICONS & AVATAR RENDERER (100% Offline)
+       ===================================================================== */
+    function iconSvg(name, size) {
+      var s = size || 20;
+      var attrs = 'width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+      switch (name) {
+        case 'book':     return '<svg ' + attrs + '><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';
+        case 'eye':      return '<svg ' + attrs + '><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>';
+        case 'eye-off':  return '<svg ' + attrs + '><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="m2 2 20 20"/></svg>';
+        case 'math':     return '<svg ' + attrs + '><line x1="5" y1="9" x2="11" y2="9"/><line x1="8" y1="6" x2="8" y2="12"/><line x1="14" y1="9" x2="19" y2="9"/><line x1="5" y1="17" x2="11" y2="17"/><line x1="14" y1="15" x2="19" y2="19"/><line x1="19" y1="15" x2="14" y2="19"/></svg>';
+        case 'physics':  return '<svg ' + attrs + '><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(35 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-35 12 12)"/></svg>';
+        case 'chem':     return '<svg ' + attrs + '><path d="M9 3h6"/><path d="M10 3v6.5L5.2 18A2 2 0 0 0 7 21h10a2 2 0 0 0 1.8-3L14 9.5V3"/><line x1="7.5" y1="15" x2="16.5" y2="15"/></svg>';
+        case 'bio':      return '<svg ' + attrs + '><path d="M12 21c0-6 4-10 9-10 0 6-4 10-9 10z"/><path d="M12 21c0-6-4-10-9-10 0 6 4 10 9 10z"/><path d="M12 21V7"/><circle cx="12" cy="5" r="2"/></svg>';
+        case 'history':  return '<svg ' + attrs + '><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-8h6v8"/><line x1="9" y1="9" x2="15" y2="9"/></svg>';
+        case 'geo':      return '<svg ' + attrs + '><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8"/><path d="M3.6 15h16.8"/><path d="M12 3a13 13 0 0 1 0 18"/><path d="M12 3a13 13 0 0 0 0 18"/></svg>';
+        case 'plus':     return '<svg ' + attrs + '><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+        case 'trash':    return '<svg ' + attrs + '><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
+        case 'edit':     return '<svg ' + attrs + '><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>';
+        case 'ext':      return '<svg ' + attrs + '><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+        case 'play':     return '<svg ' + attrs + '><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>';
+        case 'logout':   return '<svg ' + attrs + '><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+        case 'copy':     return '<svg ' + attrs + '><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+        case 'back':     return '<svg ' + attrs + '><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>';
+        case 'shuffle':  return '<svg ' + attrs + '><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>';
+        case 'check':    return '<svg ' + attrs + '><polyline points="20 6 9 17 4 12"/></svg>';
+        default:         return '';
+      }
+    }
+
+    function renderAvatarSvg(avatar, cls) {
+      var a = Object.assign({}, DEFAULT_AVATAR, avatar || {});
+      var theme = BG_THEMES[0];
+      for (var i = 0; i < BG_THEMES.length; i++) {
+        if (BG_THEMES[i].key === a.bg) { theme = BG_THEMES[i]; break; }
+      }
+
+      var orbitBack = '';
+      var orbitFront = '';
+      if (a.orbit === 'Ring') {
+        orbitBack = '<ellipse cx="100" cy="108" rx="84" ry="26" fill="none" stroke="' + theme.accent + '" stroke-width="6" transform="rotate(-14 100 108)"/>' +
+                    '<ellipse cx="100" cy="108" rx="84" ry="26" fill="none" stroke="#1E1E1E" stroke-width="2.5" stroke-dasharray="10 6" transform="rotate(-14 100 108)"/>';
+        orbitFront = '<path d="M21 128 A84 26 -14 0 0 179 88" fill="none" stroke="' + theme.accent + '" stroke-width="6" stroke-linecap="round"/>' +
+                     '<path d="M21 128 A84 26 -14 0 0 179 88" fill="none" stroke="#1E1E1E" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="10 6"/>';
+      } else if (a.orbit === 'Dots') {
+        orbitFront = '<g class="orbit-spin">' +
+          '<circle cx="100" cy="18" r="7" fill="#FFD449" stroke="#1E1E1E" stroke-width="2.5"/>' +
+          '<circle cx="180" cy="100" r="6" fill="#10B981" stroke="#1E1E1E" stroke-width="2.5"/>' +
+          '<circle cx="100" cy="182" r="5" fill="#F43F5E" stroke="#1E1E1E" stroke-width="2.5"/>' +
+          '<circle cx="20" cy="100" r="6.5" fill="#3B82F6" stroke="#1E1E1E" stroke-width="2.5"/>' +
+          '<circle cx="156" cy="40" r="4.5" fill="#F472B6" stroke="#1E1E1E" stroke-width="2"/>' +
+          '<circle cx="44" cy="160" r="4.5" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2"/>' +
+        '</g>';
+      } else if (a.orbit === 'Sparkle') {
+        orbitFront = '<g>' +
+          '<path d="M34 38 L37 46 L45 49 L37 52 L34 60 L31 52 L23 49 L31 46 Z" fill="#FFD449" stroke="#1E1E1E" stroke-width="2"/>' +
+          '<path d="M166 30 L169 38 L177 41 L169 44 L166 52 L163 44 L155 41 L163 38 Z" fill="#F472B6" stroke="#1E1E1E" stroke-width="2"/>' +
+          '<path d="M172 130 L174 136 L180 138 L174 140 L172 146 L170 140 L164 138 L170 136 Z" fill="#10B981" stroke="#1E1E1E" stroke-width="2"/>' +
+          '<path d="M26 128 L28 134 L34 136 L28 138 L26 144 L24 138 L18 136 L24 134 Z" fill="#3B82F6" stroke="#1E1E1E" stroke-width="2"/>' +
+        '</g>';
+      }
+
+      var hairBack = '';
+      var hairFront = '';
+      if (a.hairStyle === 'Short') {
+        hairFront = '<path d="M58 92 C56 54, 144 54, 142 92 C136 74, 118 68, 100 72 C82 68, 64 74, 58 92 Z" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>';
+      } else if (a.hairStyle === 'Curly') {
+        hairBack = '<circle cx="62" cy="84" r="18" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                   '<circle cx="138" cy="84" r="18" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                   '<circle cx="72" cy="60" r="18" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                   '<circle cx="128" cy="60" r="18" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                   '<circle cx="100" cy="52" r="20" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>';
+        hairFront = '<path d="M62 84 C64 66, 136 66, 138 84 C124 72, 76 72, 62 84 Z" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="2.5"/>';
+      } else if (a.hairStyle === 'Bob') {
+        hairBack = '<path d="M52 94 C50 48, 150 48, 148 94 L152 134 C144 138, 136 134, 134 128 L66 128 C64 134, 56 138, 48 134 Z" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>';
+        hairFront = '<path d="M56 90 C60 58, 140 58, 144 90 C130 74, 114 78, 100 72 C84 78, 70 74, 56 90 Z" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>';
+      } else if (a.hairStyle === 'Spiky') {
+        hairFront = '<path d="M58 92 L54 66 L74 72 L82 46 L98 66 L112 42 L120 68 L142 56 L138 82 L148 92 C136 74, 116 70, 100 72 C84 70, 68 76, 58 92 Z" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3" stroke-linejoin="round"/>';
+      } else if (a.hairStyle === 'Ponytail') {
+        hairBack = '<path d="M136 72 C164 68, 174 98, 166 126 C158 122, 148 112, 142 96 Z" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                   '<ellipse cx="141" cy="78" rx="7" ry="7" fill="#FFD449" stroke="#1E1E1E" stroke-width="2.5"/>';
+        hairFront = '<path d="M58 92 C58 50, 142 50, 142 92 C126 70, 74 70, 58 92 Z" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>';
+      } else if (a.hairStyle === 'Bun') {
+        hairBack = '<circle cx="100" cy="40" r="18" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>';
+        hairFront = '<path d="M58 92 C58 52, 142 52, 142 92 C126 72, 74 72, 58 92 Z" fill="' + a.hairColor + '" stroke="#1E1E1E" stroke-width="3"/>';
+      }
+
+      var outfitSvg = '';
+      if (a.outfit === 'Tee') {
+        outfitSvg = '<path d="M40 202 C42 158, 66 144, 100 144 C134 144, 158 158, 160 202 Z" fill="' + a.outfitColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                    '<path d="M84 144 C90 158, 110 158, 116 144" fill="' + a.skin + '" stroke="#1E1E1E" stroke-width="2.5"/>';
+      } else if (a.outfit === 'Hoodie') {
+        outfitSvg = '<path d="M36 202 C38 156, 64 142, 100 142 C136 142, 162 156, 164 202 Z" fill="' + a.outfitColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                    '<path d="M72 145 C80 166, 120 166, 128 145" fill="none" stroke="#1E1E1E" stroke-width="3"/>' +
+                    '<line x1="90" y1="159" x2="90" y2="180" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>' +
+                    '<line x1="110" y1="159" x2="110" y2="180" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>' +
+                    '<path d="M76 184 L124 184 L128 202 L72 202 Z" fill="rgba(0,0,0,0.14)" stroke="#1E1E1E" stroke-width="2"/>';
+      } else if (a.outfit === 'Jacket') {
+        outfitSvg = '<path d="M36 202 C38 156, 64 144, 100 144 C136 144, 162 156, 164 202 Z" fill="' + a.outfitColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                    '<path d="M84 144 L100 202 L116 144 Z" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5"/>' +
+                    '<path d="M76 145 L88 168 L74 172 Z" fill="rgba(0,0,0,0.15)" stroke="#1E1E1E" stroke-width="2"/>' +
+                    '<path d="M124 145 L112 168 L126 172 Z" fill="rgba(0,0,0,0.15)" stroke="#1E1E1E" stroke-width="2"/>';
+      } else if (a.outfit === 'Dress') {
+        outfitSvg = '<path d="M46 202 C50 160, 72 146, 100 146 C128 146, 150 160, 154 202 Z" fill="' + a.outfitColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                    '<path d="M72 148 Q100 172 128 148" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5"/>' +
+                    '<rect x="60" y="176" width="80" height="8" rx="4" fill="#FFD449" stroke="#1E1E1E" stroke-width="2"/>';
+      } else if (a.outfit === 'Lab Coat') {
+        outfitSvg = '<path d="M36 202 C38 156, 64 144, 100 144 C136 144, 162 156, 164 202 Z" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="3"/>' +
+                    '<path d="M86 144 L100 182 L114 144 Z" fill="' + a.outfitColor + '" stroke="#1E1E1E" stroke-width="2.5"/>' +
+                    '<line x1="100" y1="182" x2="100" y2="202" stroke="#1E1E1E" stroke-width="2.5"/>' +
+                    '<rect x="118" y="176" width="22" height="16" rx="3" fill="' + theme.bg + '" stroke="#1E1E1E" stroke-width="2"/>';
+      } else if (a.outfit === 'Varsity') {
+        outfitSvg = '<path d="M36 202 C38 156, 64 144, 100 144 C136 144, 162 156, 164 202 Z" fill="' + a.outfitColor + '" stroke="#1E1E1E" stroke-width="3"/>' +
+                    '<path d="M36 202 C38 164, 52 152, 64 148 L64 202 Z" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5"/>' +
+                    '<path d="M164 202 C162 164, 148 152, 136 148 L136 202 Z" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5"/>' +
+                    '<circle cx="100" cy="166" r="3" fill="#FFD449"/><circle cx="100" cy="182" r="3" fill="#FFD449"/>' +
+                    '<text x="76" y="176" font-size="14" font-weight="900" fill="#FFD449" stroke="#1E1E1E" stroke-width="0.6">A</text>';
+      }
+
+      var accSvg = '';
+      if (a.accessory === 'Glasses') {
+        accSvg = '<g fill="rgba(255,255,255,0.28)" stroke="#1E1E1E" stroke-width="3">' +
+          '<rect x="68" y="92" width="26" height="18" rx="6"/>' +
+          '<rect x="106" y="92" width="26" height="18" rx="6"/>' +
+          '<line x1="94" y1="100" x2="106" y2="100"/>' +
+          '<line x1="60" y1="98" x2="68" y2="100"/>' +
+          '<line x1="132" y1="100" x2="140" y2="98"/>' +
+        '</g>';
+      } else if (a.accessory === 'Sunglasses') {
+        accSvg = '<g stroke="#1E1E1E" stroke-width="3">' +
+          '<path d="M66 93 H95 V103 C95 110, 66 110, 66 103 Z" fill="#1E1E1E"/>' +
+          '<path d="M105 93 H134 V103 C134 110, 105 110, 105 103 Z" fill="#1E1E1E"/>' +
+          '<line x1="95" y1="98" x2="105" y2="98"/>' +
+          '<line x1="72" y1="98" x2="78" y2="104" stroke="#FFFFFF" stroke-width="2"/>' +
+          '<line x1="111" y1="98" x2="117" y2="104" stroke="#FFFFFF" stroke-width="2"/>' +
+        '</g>';
+      } else if (a.accessory === 'Cap') {
+        accSvg = '<g stroke="#1E1E1E" stroke-width="3">' +
+          '<path d="M56 76 C58 46, 142 46, 144 76 Z" fill="' + a.outfitColor + '"/>' +
+          '<path d="M52 74 H158 C154 84, 134 84, 120 79 H52 Z" fill="#1E1E1E"/>' +
+          '<circle cx="100" cy="52" r="4" fill="#FFD449"/>' +
+        '</g>';
+      } else if (a.accessory === 'Crown') {
+        accSvg = '<path d="M68 68 L64 42 L84 56 L100 34 L116 56 L136 42 L132 68 Z" fill="#FFD449" stroke="#1E1E1E" stroke-width="3" stroke-linejoin="round"/>' +
+                 '<circle cx="100" cy="56" r="3.5" fill="#F43F5E" stroke="#1E1E1E" stroke-width="1.8"/>';
+      } else if (a.accessory === 'Headset') {
+        accSvg = '<g stroke="#1E1E1E" stroke-width="3">' +
+          '<path d="M56 98 C56 48, 144 48, 144 98" fill="none" stroke-width="6"/>' +
+          '<rect x="48" y="88" width="14" height="28" rx="6" fill="' + a.outfitColor + '"/>' +
+          '<rect x="138" y="88" width="14" height="28" rx="6" fill="' + a.outfitColor + '"/>' +
+          '<path d="M144 114 Q138 128 118 126" fill="none" stroke-width="3"/>' +
+          '<circle cx="116" cy="126" r="4" fill="#FFD449"/>' +
+        '</g>';
+      } else if (a.accessory === 'Bow') {
+        accSvg = '<g stroke="#1E1E1E" stroke-width="2.5" fill="#F472B6">' +
+          '<path d="M100 58 L80 46 L80 70 Z"/>' +
+          '<path d="M100 58 L120 46 L120 70 Z"/>' +
+          '<circle cx="100" cy="58" r="6" fill="#FFD449"/>' +
+        '</g>';
+      }
+
+      return '<div class="' + (cls || 'avatar-frame') + '" style="background:' + theme.bg + '">' +
+        '<svg viewBox="0 0 200 200" width="100%" height="100%" role="img" aria-label="Student avatar">' +
+          '<circle cx="30" cy="30" r="14" fill="' + theme.accent + '" opacity="0.32"/>' +
+          '<circle cx="176" cy="164" r="18" fill="' + theme.accent + '" opacity="0.3"/>' +
+          orbitBack +
+          hairBack +
+          outfitSvg +
+          '<rect x="88" y="130" width="24" height="22" rx="8" fill="' + a.skin + '" stroke="#1E1E1E" stroke-width="3"/>' +
+          '<circle cx="60" cy="104" r="9" fill="' + a.skin + '" stroke="#1E1E1E" stroke-width="3"/>' +
+          '<circle cx="140" cy="104" r="9" fill="' + a.skin + '" stroke="#1E1E1E" stroke-width="3"/>' +
+          '<rect x="60" y="60" width="80" height="80" rx="36" fill="' + a.skin + '" stroke="#1E1E1E" stroke-width="3"/>' +
+          '<circle cx="82" cy="101" r="4.5" fill="#1E1E1E"/>' +
+          '<circle cx="118" cy="101" r="4.5" fill="#1E1E1E"/>' +
+          '<circle cx="83.5" cy="99.5" r="1.4" fill="#FFFFFF"/>' +
+          '<circle cx="119.5" cy="99.5" r="1.4" fill="#FFFFFF"/>' +
+          '<ellipse cx="73" cy="112" rx="6" ry="3.5" fill="#F472B6" opacity="0.45"/>' +
+          '<ellipse cx="127" cy="112" rx="6" ry="3.5" fill="#F472B6" opacity="0.45"/>' +
+          '<path d="M88 117 Q100 128 112 117" fill="none" stroke="#1E1E1E" stroke-width="3" stroke-linecap="round"/>' +
+          hairFront +
+          accSvg +
+          orbitFront +
+        '</svg>' +
+      '</div>';
+    }
+
+    function renderBrandMark() {
+      return '<div class="brand">' +
+        '<span class="brand-mark">' + iconSvg('book', 20) + '</span>' +
+        '<span>StudyCraft</span>' +
+      '</div>';
+    }
+
+    /* =====================================================================
+       RENDER: OPENING LOGIN SCREEN
+       (Zero mention of Admin anywhere on this screen!)
+       ===================================================================== */
+    function renderLogin() {
+      var isStudent = ui.loginTab === 'student';
+      var classPills = '';
+      for (var c = 1; c <= 8; c++) {
+        classPills += '<button type="button" class="class-pill' + (ui.loginStudentClass === c ? ' active' : '') + '" data-action="login-pick-class" data-val="' + c + '">' + c + '</button>';
+      }
+
+      var subjectChips = SUBJECT_CARDS.map(function (s) {
+        return '<span class="subject-chip" style="background:' + s.bg + ';color:' + s.text + ';">' + esc(s.label) + '</span>';
+      }).join('');
+
+      var rightForm = '';
+      if (isStudent) {
+        rightForm =
+          '<form data-form="student-login" novalidate>' +
+            '<div class="field">' +
+              '<label class="field-label" for="stu-name">Student Name</label>' +
+              '<input id="stu-name" class="input" type="text" placeholder="Enter your full name" value="' + esc(ui.loginStudentName) + '" data-bind="loginStudentName" autocomplete="off" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<span class="field-label">Select Class (1 to 8)</span>' +
+              '<div class="class-pills">' + classPills + '</div>' +
+            '</div>' +
+            (ui.loginError ? '<div class="notice notice-err">' + esc(ui.loginError) + '</div>' : '') +
+            '<button type="submit" class="btn btn-yellow btn-lg" style="margin-top:8px;">Start Studying</button>' +
+          '</form>';
+      } else {
+        rightForm =
+          '<form data-form="teacher-login" novalidate>' +
+            '<div class="field">' +
+              '<label class="field-label" for="tch-name">Teacher Name</label>' +
+              '<input id="tch-name" class="input" type="text" placeholder="Enter your name" value="' + esc(ui.loginTeacherName) + '" data-bind="loginTeacherName" autocomplete="off" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field-label" for="tch-pass">Password</label>' +
+              '<div class="pw-wrap">' +
+                '<input id="tch-pass" class="input" type="' + (ui.loginPwVisible ? 'text' : 'password') + '" placeholder="Enter password" value="' + esc(ui.loginTeacherPassword) + '" data-bind="loginTeacherPassword" />' +
+                '<button type="button" class="pw-eye" data-action="toggle-login-pw" aria-label="' + (ui.loginPwVisible ? 'Hide password' : 'Show password') + '">' +
+                  iconSvg(ui.loginPwVisible ? 'eye-off' : 'eye', 18) +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            (ui.loginError ? '<div class="notice notice-err">' + esc(ui.loginError) + '</div>' : '') +
+            '<button type="submit" class="btn btn-yellow btn-lg" style="margin-top:8px;">Sign in as teacher</button>' +
+          '</form>';
+      }
+
+      return '<main class="login-stage">' +
+        '<div class="login-card">' +
+          '<section class="login-left">' +
+            '<div>' +
+              renderBrandMark() +
+              '<h1 class="hero-title" style="margin-top:26px;">Learn, quiz, and build your streak.</h1>' +
+              '<p class="hero-sub">Interactive practice quizzes, live classrooms, and customizable avatars built for Classes 1 to 8.</p>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:center;">' +
+              '<svg viewBox="0 0 280 155" width="260" height="144" aria-hidden="true">' +
+                '<rect x="18" y="88" width="128" height="24" rx="8" fill="#3B82F6" stroke="#1E1E1E" stroke-width="3"/>' +
+                '<rect x="30" y="64" width="112" height="24" rx="8" fill="#F43F5E" stroke="#1E1E1E" stroke-width="3"/>' +
+                '<rect x="42" y="42" width="96" height="22" rx="8" fill="#10B981" stroke="#1E1E1E" stroke-width="3"/>' +
+                '<rect x="160" y="26" width="96" height="106" rx="16" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="3"/>' +
+                '<circle cx="208" cy="64" r="22" fill="#F472B6" stroke="#1E1E1E" stroke-width="2.5"/>' +
+                '<path d="M198 64 L205 71 L220 56" fill="none" stroke="#1E1E1E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+                '<rect x="178" y="98" width="60" height="8" rx="4" fill="#1E1E1E"/>' +
+                '<rect x="188" y="112" width="40" height="7" rx="3.5" fill="#F59E0B" stroke="#1E1E1E" stroke-width="2"/>' +
+                '<circle cx="34" cy="24" r="10" fill="#FFFFFF" stroke="#1E1E1E" stroke-width="2.5"/>' +
+                '<line x1="14" y1="136" x2="266" y2="136" stroke="#1E1E1E" stroke-width="3" stroke-linecap="round"/>' +
+              '</svg>' +
+            '</div>' +
+            '<div class="subject-mini-grid">' + subjectChips + '</div>' +
+          '</section>' +
+          '<section class="login-right">' +
+            '<h2 style="font-size:1.55rem;font-weight:900;margin-bottom:4px;">' + (isStudent ? 'Welcome, Student' : 'Teacher Sign In') + '</h2>' +
+            '<p class="section-sub" style="margin-bottom:18px;">' + (isStudent ? 'Pick your class and jump straight into practice quizzes.' : 'Sign in to create classes, assign quizzes, and track progress.') + '</p>' +
+            '<div class="toggle-bar" role="tablist" aria-label="Account type">' +
+              '<button type="button" role="tab" aria-selected="' + isStudent + '" class="toggle-btn' + (isStudent ? ' active' : '') + '" data-action="login-tab" data-tab="student">Student</button>' +
+              '<button type="button" role="tab" aria-selected="' + (!isStudent) + '" class="toggle-btn' + (!isStudent ? ' active' : '') + '" data-action="login-tab" data-tab="teacher">Teacher</button>' +
+            '</div>' +
+            rightForm +
+          '</section>' +
+        '</div>' +
+      '</main>';
+    }
+
+    /* =====================================================================
+       RENDER: ADMIN FIRST-TIME SETUP CARD
+       ===================================================================== */
+    function renderAdminSetup() {
+      return '<main class="setup-stage">' +
+        '<div class="card card-lg setup-card">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;">' +
+            renderBrandMark() +
+            '<span class="tag" style="background:var(--sun);">First-Time Setup</span>' +
+          '</div>' +
+          '<h1 style="font-size:1.65rem;font-weight:900;">Secure Your Admin Account</h1>' +
+          '<p class="section-sub" style="margin-bottom:20px;">Before entering the dashboard, choose a custom Admin Name and a new Password.</p>' +
+          '<form data-form="admin-setup" novalidate>' +
+            '<div class="field">' +
+              '<label class="field-label" for="adm-setup-name">Custom Admin Name</label>' +
+              '<input id="adm-setup-name" class="input" type="text" placeholder="e.g. Principal_Maya" value="' + esc(ui.setupName) + '" data-bind="setupName" autocomplete="off" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field-label" for="adm-setup-pass">New Password</label>' +
+              '<div class="pw-wrap">' +
+                '<input id="adm-setup-pass" class="input" type="' + (ui.setupPwVisible ? 'text' : 'password') + '" placeholder="Create a new password (min 4 chars)" value="' + esc(ui.setupPass) + '" data-bind="setupPass" />' +
+                '<button type="button" class="pw-eye" data-action="toggle-setup-pw" aria-label="Show or hide password">' +
+                  iconSvg(ui.setupPwVisible ? 'eye-off' : 'eye', 18) +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field-label" for="adm-setup-confirm">Confirm New Password</label>' +
+              '<input id="adm-setup-confirm" class="input" type="' + (ui.setupPwVisible ? 'text' : 'password') + '" placeholder="Re-enter your new password" value="' + esc(ui.setupPassConfirm) + '" data-bind="setupPassConfirm" />' +
+            '</div>' +
+            (ui.setupError ? '<div class="notice notice-err">' + esc(ui.setupError) + '</div>' : '') +
+            '<div style="display:flex;gap:10px;margin-top:8px;">' +
+              '<button type="submit" class="btn btn-yellow btn-lg">Save &amp; Enter Dashboard</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</main>';
+    }
+
+    /* =====================================================================
+       SHARED QUIZ BUILDER RENDERER (Admin & Teacher)
+       ===================================================================== */
+    function renderBuilderQuestionsColumn() {
+      var b = ui.builder;
+      var letters = ['A', 'B', 'C', 'D'];
+      var cards = b.questions.map(function (q, qi) {
+        var optRows = [0, 1, 2, 3].map(function (oi) {
+          var isRight = q.correctIndex === oi;
+          return '<div class="opt-edit-row">' +
+            '<button type="button" class="ans-radio' + (isRight ? ' selected' : '') + '" data-action="builder-set-correct" data-qi="' + qi + '" data-oi="' + oi + '" title="Mark option ' + letters[oi] + ' as correct">' + letters[oi] + '</button>' +
+            '<input class="input" type="text" placeholder="Option ' + letters[oi] + '" value="' + esc(q.options[oi]) + '" data-qfield="option" data-qi="' + qi + '" data-oi="' + oi + '" />' +
+          '</div>';
+        }).join('');
+
+        return '<div class="q-editor-card">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">' +
+            '<span class="tag" style="background:var(--sun);">Question ' + (qi + 1) + '</span>' +
+            '<div style="display:flex;align-items:center;gap:8px;">' +
+              '<span style="font-size:0.78rem;font-weight:800;color:var(--muted);">Correct: ' + letters[q.correctIndex] + '</span>' +
+              (b.questions.length > 1
+                ? '<button type="button" class="btn btn-sm btn-coral" data-action="builder-remove-q" data-qi="' + qi + '">' + iconSvg('trash', 14) + ' Remove</button>'
+                : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label class="field-label">Question Text</label>' +
+            '<input class="input" type="text" placeholder="Write a clear multiple-choice question..." value="' + esc(q.text) + '" data-qfield="text" data-qi="' + qi + '" />' +
+          '</div>' +
+          '<div style="margin-bottom:10px;">' +
+            '<div class="field-label" style="margin-bottom:6px;">Options (click letter button to select correct answer)</div>' +
+            optRows +
+          '</div>' +
+          '<div class="field" style="margin-bottom:0;">' +
+            '<label class="field-label">Explanation (optional)</label>' +
+            '<input class="input" type="text" placeholder="Short explanation shown after answering" value="' + esc(q.explanation) + '" data-qfield="explanation" data-qi="' + qi + '" />' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      return '<div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">' +
+          '<h3 style="font-size:1.15rem;font-weight:900;">Questions (' + b.questions.length + ')</h3>' +
+          '<button type="button" class="btn btn-sm btn-blue" data-action="builder-add-q">' + iconSvg('plus', 15) + ' Add Question</button>' +
+        '</div>' +
+        cards +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;">' +
+          '<button type="button" class="btn btn-soft" data-action="builder-add-q">' + iconSvg('plus', 16) + ' Add Another Question</button>' +
+          '<button type="submit" class="btn btn-yellow">' + (b.editingId ? 'Save Changes' : 'Save Quiz') + '</button>' +
+          (b.editingId ? '<button type="button" class="btn btn-soft" data-action="builder-cancel-edit">Cancel Edit</button>' : '') +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderBuilderMetadataColumn(mode) {
+      var b = ui.builder;
+      var subjOpts = ALL_SUBJECTS.map(function (s) {
+        return '<option value="' + esc(s) + '"' + (b.subject === s ? ' selected' : '') + '>' + esc(s) + '</option>';
+      }).join('');
+
+      var classPills = '';
+      for (var c = 1; c <= 8; c++) {
+        classPills += '<button type="button" class="class-pill' + (Number(b.standard) === c ? ' active' : '') + '" data-action="builder-pick-class" data-val="' + c + '">' + c + '</button>';
+      }
+
+      var assignField = '';
+      if (mode === 'teacher') {
+        var myClasses = getTeacherClasses();
+        if (myClasses.length > 0) {
+          var clsOpts = '<option value="">Do not auto-assign yet</option>' + myClasses.map(function (cl) {
+            return '<option value="' + esc(cl.id) + '"' + (b.assignClassId === cl.id ? ' selected' : '') + '>' + esc(cl.name) + ' (Class ' + cl.standard + ' — ' + esc(cl.joinCode) + ')</option>';
+          }).join('');
+          assignField = '<div class="field">' +
+            '<label class="field-label" for="qb-assign">Assign to Class (optional)</label>' +
+            '<select id="qb-assign" class="select" data-builder="assignClassId">' + clsOpts + '</select>' +
+          '</div>';
+        }
+      }
+
+      return '<div class="card">' +
+        '<h3 style="font-size:1.18rem;font-weight:900;margin-bottom:4px;">' + (b.editingId ? 'Edit Quiz Details' : 'Quiz Details') + '</h3>' +
+        '<p class="section-sub" style="margin-bottom:14px;">' +
+          (mode === 'admin'
+            ? 'Saved quizzes automatically appear as Templates for Teachers and Practice Quizzes for Students.'
+            : 'Build a custom quiz for your classes. You can assign it directly right here.') +
+        '</p>' +
+        '<div class="field">' +
+          '<label class="field-label" for="qb-title">Quiz Title</label>' +
+          '<input id="qb-title" class="input" type="text" placeholder="e.g. Fractions & Decimals Sprint" value="' + esc(b.title) + '" data-builder="title" />' +
+        '</div>' +
+        '<div class="field">' +
+          '<label class="field-label" for="qb-subj">Subject</label>' +
+          '<select id="qb-subj" class="select" data-builder="subject">' + subjOpts + '</select>' +
+        '</div>' +
+        '<div class="field">' +
+          '<span class="field-label">Standard (Class 1 to 8)</span>' +
+          '<div class="class-pills compact">' + classPills + '</div>' +
+        '</div>' +
+        assignField +
+        (b.err ? '<div class="notice notice-err">' + esc(b.err) + '</div>' : '') +
+        (b.msg ? '<div class="notice notice-ok">' + esc(b.msg) + '</div>' : '') +
+        '<button type="submit" class="btn btn-yellow btn-lg">' + (b.editingId ? 'Update Quiz' : 'Publish Quiz') + '</button>' +
+      '</div>';
+    }
+
+    /* =====================================================================
+       RENDER: ADMIN DASHBOARD
+       ===================================================================== */
+    function renderAdminDashboard() {
+      var tab = state.session.adminTab || 'home';
+      var topbar = '<header class="topbar"><div class="topbar-inner">' +
+        renderBrandMark() +
+        '<nav class="nav-pills" aria-label="Admin navigation">' +
+          '<button type="button" class="nav-pill' + (tab === 'home' ? ' active' : '') + '" data-action="admin-tab" data-tab="home">Home</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'quiz' ? ' active' : '') + '" data-action="admin-tab" data-tab="quiz">Quiz</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'interactions' ? ' active' : '') + '" data-action="admin-tab" data-tab="interactions">Interactions</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'profile' ? ' active' : '') + '" data-action="admin-tab" data-tab="profile">Profile</button>' +
+        '</nav>' +
+        '<div class="topbar-actions">' +
+          '<button type="button" class="btn btn-sm btn-blue" data-action="enter-demo" data-demo="teacher">Teacher Demo Mode</button>' +
+          '<button type="button" class="btn btn-sm btn-pink" data-action="enter-demo" data-demo="student">Student Demo Mode</button>' +
+          '<button type="button" class="btn btn-sm btn-soft" data-action="sign-out">' + iconSvg('logout', 15) + ' Sign Out</button>' +
+        '</div>' +
+      '</div></header>';
+
+      var body = '';
+      if (tab === 'home') {
+        body = renderAdminHome();
+      } else if (tab === 'quiz') {
+        body = renderAdminQuizTab();
+      } else if (tab === 'interactions') {
+        body = renderAdminInteractionsTab();
+      } else if (tab === 'profile') {
+        body = renderAdminProfileTab();
+      }
+
+      return topbar + '<main class="container">' + body + '</main>';
+    }
+
+    function renderAdminHome() {
+      var totalStudents = Object.keys(state.students).length;
+      var quizCards = state.quizzes.map(function (q) {
+        var meta = subjectInfo(q.subject);
+        return '<article class="quiz-card">' +
+          '<div>' +
+            '<div class="quiz-stripe" style="background:' + meta.color + ';"></div>' +
+            '<h3 style="font-size:1.12rem;font-weight:900;">' + esc(q.title) + '</h3>' +
+            '<div class="quiz-meta">' +
+              '<span class="tag" style="background:' + meta.soft + ';">' + esc(q.subject) + '</span>' +
+              '<span class="tag">Class ' + q.standard + '</span>' +
+              '<span class="tag tabular">' + q.questions.length + ' Qs</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+            '<span style="font-size:0.78rem;font-weight:700;color:var(--muted);">' + (q.owner === 'admin' ? 'Template Quiz' : 'By ' + esc(q.ownerName || 'Teacher')) + '</span>' +
+            '<button type="button" class="btn btn-sm btn-yellow" data-action="admin-edit-quiz" data-id="' + esc(q.id) + '">' + iconSvg('edit', 14) + ' Edit</button>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+
+      return '<section class="card card-tint-sun" style="margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">' +
+        '<div>' +
+          '<h1 style="font-size:1.85rem;font-weight:900;">Hello, ' + esc(state.admin.name) + '</h1>' +
+          '<p class="section-sub">Manage curriculum quizzes, interactive study websites, and preview Teacher or Student experiences.</p>' +
+          '<p style="font-size:0.8rem;font-weight:700;color:var(--muted);margin-top:6px;">Demo Mode exit: press Ctrl + A on a keyboard, or tap the StudyCraft logo 5 times (or hold it for 1 second) on phones.</p>' +
+        '</div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;">' +
+          '<button type="button" class="btn btn-yellow" data-action="admin-tab" data-tab="quiz">' + iconSvg('plus', 16) + ' Create Quiz</button>' +
+          '<button type="button" class="btn btn-soft" data-action="admin-tab" data-tab="interactions">Manage Websites</button>' +
+        '</div>' +
+      '</section>' +
+      '<div class="grid-4" style="margin-bottom:24px;">' +
+        '<div class="card" style="background:#DBEAFE;"><div class="stat-num tabular" style="font-size:2rem;">' + state.quizzes.length + '</div><div class="stat-lbl" style="font-size:0.84rem;">Total Quizzes</div></div>' +
+        '<div class="card" style="background:#D1FAE5;"><div class="stat-num tabular" style="font-size:2rem;">' + state.interactions.length + '</div><div class="stat-lbl" style="font-size:0.84rem;">Interactive Sites</div></div>' +
+        '<div class="card" style="background:#FCE7F3;"><div class="stat-num tabular" style="font-size:2rem;">' + state.classes.length + '</div><div class="stat-lbl" style="font-size:0.84rem;">Teacher Classes</div></div>' +
+        '<div class="card" style="background:#FEF3C7;"><div class="stat-num tabular" style="font-size:2rem;">' + totalStudents + '</div><div class="stat-lbl" style="font-size:0.84rem;">Student Profiles</div></div>' +
+      '</div>' +
+      '<div class="section-head">' +
+        '<div><h2 class="section-title">All Created Quizzes</h2><p class="section-sub">Target classes and question counts across your study library.</p></div>' +
+      '</div>' +
+      (state.quizzes.length
+        ? '<div class="grid-3">' + quizCards + '</div>'
+        : '<div class="empty-state">No quizzes yet. Open the Quiz tab to build your first quiz.</div>');
+    }
+
+    function renderAdminQuizTab() {
+      if (ui.builder.target !== 'admin') resetBuilder('admin', null);
+
+      var filterStd = ui.adminQuizStdFilter;
+      var qStr = ui.adminQuizSearch.trim().toLowerCase();
+      var list = state.quizzes.filter(function (q) {
+        if (filterStd !== 'all' && Number(q.standard) !== Number(filterStd)) return false;
+        if (qStr && q.title.toLowerCase().indexOf(qStr) === -1 && q.subject.toLowerCase().indexOf(qStr) === -1) return false;
+        return true;
+      });
+
+      var stdOpts = '<option value="all">All Classes</option>';
+      for (var c = 1; c <= 8; c++) {
+        stdOpts += '<option value="' + c + '"' + (String(filterStd) === String(c) ? ' selected' : '') + '>Class ' + c + '</option>';
+      }
+
+      var listHtml = list.map(function (q) {
+        var meta = subjectInfo(q.subject);
+        var confirmKey = 'quiz_' + q.id;
+        return '<div class="quiz-card">' +
+          '<div>' +
+            '<div class="quiz-stripe" style="background:' + meta.color + ';"></div>' +
+            '<h4 style="font-size:1.06rem;font-weight:900;">' + esc(q.title) + '</h4>' +
+            '<div class="quiz-meta">' +
+              '<span class="tag" style="background:' + meta.soft + ';">' + esc(q.subject) + '</span>' +
+              '<span class="tag">Class ' + q.standard + '</span>' +
+              '<span class="tag tabular">' + q.questions.length + ' Qs</span>' +
+              '<span class="tag" style="background:' + (q.owner === 'admin' ? '#FFF6D1' : '#E0E7FF') + ';">' + (q.owner === 'admin' ? 'Template' : esc(q.ownerName || 'Teacher')) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-sm btn-yellow" data-action="admin-edit-quiz" data-id="' + esc(q.id) + '">' + iconSvg('edit', 14) + ' Edit</button>' +
+            (ui.confirmDeleteId === confirmKey
+              ? '<button type="button" class="btn btn-sm btn-coral" data-action="delete-quiz-confirm" data-id="' + esc(q.id) + '">Confirm Delete</button>' +
+                '<button type="button" class="btn btn-sm btn-soft" data-action="cancel-delete">Cancel</button>'
+              : '<button type="button" class="btn btn-sm btn-soft" data-action="ask-delete" data-key="' + esc(confirmKey) + '">' + iconSvg('trash', 14) + ' Delete</button>') +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      return '<div class="section-head">' +
+        '<div><h1 class="section-title">Quiz Builder &amp; Library</h1><p class="section-sub">Create or edit quizzes synced straight to Teachers and Students.</p></div>' +
+      '</div>' +
+      '<form data-form="quiz-builder" data-mode="admin" novalidate>' +
+        '<div class="builder-layout" style="margin-bottom:32px;">' +
+          renderBuilderMetadataColumn('admin') +
+          renderBuilderQuestionsColumn() +
+        '</div>' +
+      '</form>' +
+      '<hr class="divider" />' +
+      '<div class="section-head" style="margin-top:22px;">' +
+        '<div><h2 class="section-title">All Saved Quizzes (' + list.length + ')</h2></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<input class="input" style="width:220px;" type="search" placeholder="Search title or subject..." value="' + esc(ui.adminQuizSearch) + '" data-bind="adminQuizSearch" />' +
+          '<select class="select" style="width:140px;" data-bind="adminQuizStdFilter">' + stdOpts + '</select>' +
+        '</div>' +
+      '</div>' +
+      (list.length ? '<div class="grid-3">' + listHtml + '</div>' : '<div class="empty-state">No quizzes match this filter.</div>');
+    }
+
+    function renderAdminInteractionsTab() {
+      var d = ui.interactionDraft;
+      var items = state.interactions.map(function (site) {
+        var confirmKey = 'int_' + site.id;
+        return '<article class="quiz-card">' +
+          '<div>' +
+            '<h3 style="font-size:1.15rem;font-weight:900;">' + esc(site.name) + '</h3>' +
+            '<p style="font-size:0.82rem;font-weight:700;color:#1D4ED8;word-break:break-all;margin:4px 0 10px;">' + esc(site.url) + '</p>' +
+            '<div class="card-flat" style="font-size:0.88rem;white-space:pre-line;">' + esc(site.instructions) + '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<a class="btn btn-sm btn-blue" href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer">' + iconSvg('ext', 14) + ' Open Site</a>' +
+            '<button type="button" class="btn btn-sm btn-yellow" data-action="edit-interaction" data-id="' + esc(site.id) + '">' + iconSvg('edit', 14) + ' Edit</button>' +
+            (ui.confirmDeleteId === confirmKey
+              ? '<button type="button" class="btn btn-sm btn-coral" data-action="delete-interaction-confirm" data-id="' + esc(site.id) + '">Confirm</button>' +
+                '<button type="button" class="btn btn-sm btn-soft" data-action="cancel-delete">Cancel</button>'
+              : '<button type="button" class="btn btn-sm btn-soft" data-action="ask-delete" data-key="' + esc(confirmKey) + '">' + iconSvg('trash', 14) + ' Delete</button>') +
+          '</div>' +
+        '</article>';
+      }).join('');
+
+      return '<div class="section-head">' +
+        '<div><h1 class="section-title">Interactive Study Websites</h1><p class="section-sub">Resources saved here appear automatically inside every Student’s Interactions tab.</p></div>' +
+      '</div>' +
+      '<div class="builder-layout">' +
+        '<div class="card">' +
+          '<h3 style="font-size:1.18rem;font-weight:900;margin-bottom:14px;">' + (d.id ? 'Edit Website' : 'Add New Website') + '</h3>' +
+          '<form data-form="interaction-save" novalidate>' +
+            '<div class="field">' +
+              '<label class="field-label" for="int-name">Website Name</label>' +
+              '<input id="int-name" class="input" type="text" placeholder="e.g. Desmos Graphing Calculator" value="' + esc(d.name) + '" data-int="name" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field-label" for="int-url">Website URL</label>' +
+              '<input id="int-url" class="input" type="url" placeholder="https://example.com" value="' + esc(d.url) + '" data-int="url" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field-label" for="int-inst">How to Interact</label>' +
+              '<textarea id="int-inst" class="textarea" placeholder="Step-by-step instructions for students..." data-int="instructions">' + esc(d.instructions) + '</textarea>' +
+            '</div>' +
+            (ui.interactionErr ? '<div class="notice notice-err">' + esc(ui.interactionErr) + '</div>' : '') +
+            (ui.interactionMsg ? '<div class="notice notice-ok">' + esc(ui.interactionMsg) + '</div>' : '') +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+              '<button type="submit" class="btn btn-yellow">' + (d.id ? 'Save Changes' : 'Add Website') + '</button>' +
+              (d.id ? '<button type="button" class="btn btn-soft" data-action="cancel-interaction">Cancel</button>' : '') +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+        '<div>' +
+          (state.interactions.length ? '<div class="grid-2">' + items + '</div>' : '<div class="empty-state">No interactive websites added yet.</div>') +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderAdminProfileTab() {
+      return '<div style="max-width:560px;margin:0 auto;">' +
+        '<div class="card card-lg">' +
+          '<h1 style="font-size:1.55rem;font-weight:900;margin-bottom:4px;">Admin Profile</h1>' +
+          '<p class="section-sub" style="margin-bottom:18px;">Update your Admin Name and Password anytime. Changes persist automatically in browser storage.</p>' +
+          '<form data-form="admin-profile" novalidate>' +
+            '<div class="field">' +
+              '<label class="field-label" for="prof-name">Admin Name</label>' +
+              '<input id="prof-name" class="input" type="text" value="' + esc(state.admin.name) + '" autocomplete="off" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field-label" for="prof-pass">New Password (leave blank to keep current)</label>' +
+              '<div class="pw-wrap">' +
+                '<input id="prof-pass" class="input" type="' + (ui.adminProfilePwVisible ? 'text' : 'password') + '" placeholder="Enter new password" />' +
+                '<button type="button" class="pw-eye" data-action="toggle-prof-pw" aria-label="Show or hide password">' +
+                  iconSvg(ui.adminProfilePwVisible ? 'eye-off' : 'eye', 18) +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="field">' +
+              '<label class="field-label" for="prof-pass2">Confirm New Password</label>' +
+              '<input id="prof-pass2" class="input" type="' + (ui.adminProfilePwVisible ? 'text' : 'password') + '" placeholder="Re-enter new password" />' +
+            '</div>' +
+            (ui.adminProfileErr ? '<div class="notice notice-err">' + esc(ui.adminProfileErr) + '</div>' : '') +
+            (ui.adminProfileMsg ? '<div class="notice notice-ok">' + esc(ui.adminProfileMsg) + '</div>' : '') +
+            '<button type="submit" class="btn btn-yellow btn-lg">Update Profile</button>' +
+          '</form>' +
+        '</div>' +
+      '</div>';
+    }
+
+    /* =====================================================================
+       RENDER: TEACHER DASHBOARD (100% PURE — zero Admin elements)
+       ===================================================================== */
+    function getTeacherClasses() {
+      var name = (state.session.teacherName || '').trim().toLowerCase();
+      return state.classes.filter(function (c) {
+        return (c.teacherName || '').trim().toLowerCase() === name;
+      });
+    }
+
+    function renderTeacherDashboard() {
+      var tab = state.session.teacherTab || 'classes';
+      var tName = state.session.teacherName || 'Teacher';
+
+      var topbar = '<header class="topbar"><div class="topbar-inner">' +
+        renderBrandMark() +
+        '<nav class="nav-pills" aria-label="Teacher navigation">' +
+          '<button type="button" class="nav-pill' + (tab === 'classes' ? ' active' : '') + '" data-action="teacher-tab" data-tab="classes">My Classes</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'create' ? ' active' : '') + '" data-action="teacher-tab" data-tab="create">Create a Quiz</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'templates' ? ' active' : '') + '" data-action="teacher-tab" data-tab="templates">Template Library</button>' +
+        '</nav>' +
+        '<div class="topbar-actions">' +
+          '<span style="font-weight:800;font-size:0.88rem;padding-right:4px;">' + esc(tName) + '</span>' +
+          '<button type="button" class="btn btn-sm btn-soft" data-action="sign-out">' + iconSvg('logout', 15) + ' Sign Out</button>' +
+        '</div>' +
+      '</div></header>';
+
+      var body = '';
+      if (tab === 'classes') body = renderTeacherClasses();
+      else if (tab === 'create') body = renderTeacherCreateQuiz();
+      else if (tab === 'templates') body = renderTeacherTemplates();
+
+      return topbar + '<main class="container">' + body + '</main>';
+    }
+
+    function renderTeacherClasses() {
+      var classes = getTeacherClasses();
+      var stdPills = '';
+      for (var c = 1; c <= 8; c++) {
+        stdPills += '<button type="button" class="class-pill' + (Number(ui.teacherClassStd) === c ? ' active' : '') + '" data-action="teacher-class-std" data-val="' + c + '">' + c + '</button>';
+      }
+
+      var classCards = classes.map(function (cls) {
+        var joinedStudents = Object.keys(state.students).map(function (k) { return state.students[k]; }).filter(function (s) {
+          return Array.isArray(s.joinedClassCodes) && s.joinedClassCodes.indexOf(cls.joinCode) !== -1;
+        });
+
+        var assignedQuizzes = (cls.assignedQuizIds || []).map(function (qid) {
+          return state.quizzes.find(function (q) { return q.id === qid; });
+        }).filter(Boolean);
+
+        var isManaging = ui.teacherManageClassId === cls.id;
+        var confirmKey = 'cls_' + cls.id;
+
+        var assignChecklist = '';
+        if (isManaging) {
+          assignChecklist = '<div class="card-flat" style="margin-top:12px;">' +
+            '<div style="font-weight:900;font-size:0.9rem;margin-bottom:8px;">Select Quizzes to Assign</div>' +
+            (state.quizzes.length
+              ? state.quizzes.map(function (q) {
+                  var checked = (cls.assignedQuizIds || []).indexOf(q.id) !== -1;
+                  return '<label class="checklist-item">' +
+                    '<span style="display:flex;align-items:center;gap:8px;min-width:0;">' +
+                      '<input type="checkbox" ' + (checked ? 'checked ' : '') + 'data-action="toggle-class-quiz" data-class-id="' + esc(cls.id) + '" data-quiz-id="' + esc(q.id) + '" />' +
+                      '<span style="font-weight:800;font-size:0.86rem;">' + esc(q.title) + '</span>' +
+                    '</span>' +
+                    '<span class="tag">Class ' + q.standard + '</span>' +
+                  '</label>';
+                }).join('')
+              : '<p style="font-size:0.84rem;color:var(--muted);">No quizzes available yet.</p>') +
+            '<button type="button" class="btn btn-sm btn-yellow" style="margin-top:6px;" data-action="close-manage-class">Done</button>' +
+          '</div>';
+        }
+
+        var studentListHtml = joinedStudents.length
+          ? joinedStudents.map(function (st) {
+              return '<div class="student-row">' +
+                '<div style="display:flex;align-items:center;gap:10px;">' +
+                  renderAvatarSvg(st.avatar, 'avatar-xs') +
+                  '<div>' +
+                    '<div style="font-weight:900;font-size:0.9rem;">' + esc(st.name) + '</div>' +
+                    '<div style="font-size:0.76rem;font-weight:700;color:var(--muted);">Class ' + st.standard + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">' +
+                  '<span class="tag tabular" style="background:#FFF6D1;">' + (st.points || 0) + ' pts</span>' +
+                  '<span class="tag tabular" style="background:#D1FAE5;">' + getStudentAccuracy(st) + '%</span>' +
+                  '<span class="tag tabular" style="background:#DBEAFE;">Best ' + (st.bestStreak || 0) + '</span>' +
+                '</div>' +
+              '</div>';
+            }).join('')
+          : '<p style="font-size:0.84rem;color:var(--muted);font-weight:600;">No students have joined with code ' + esc(cls.joinCode) + ' yet.</p>';
+
+        return '<article class="card">' +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
+            '<div>' +
+              '<h3 style="font-size:1.25rem;font-weight:900;">' + esc(cls.name) + '</h3>' +
+              '<div class="quiz-meta">' +
+                '<span class="tag" style="background:#DBEAFE;">Class ' + cls.standard + '</span>' +
+                '<span class="tag tabular">' + joinedStudents.length + ' student' + (joinedStudents.length === 1 ? '' : 's') + '</span>' +
+                '<span class="tag tabular">' + assignedQuizzes.length + ' quiz' + (assignedQuizzes.length === 1 ? '' : 'zes') + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<div class="code-badge" title="6-character join code">' + esc(cls.joinCode) + '</div>' +
+              '<button type="button" class="btn btn-sm btn-soft" data-action="copy-code" data-code="' + esc(cls.joinCode) + '">' +
+                iconSvg(ui.teacherCopiedCode === cls.joinCode ? 'check' : 'copy', 14) +
+                (ui.teacherCopiedCode === cls.joinCode ? ' Copied' : ' Copy') +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+          '<hr class="divider" />' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+            '<h4 style="font-size:0.95rem;font-weight:900;">Assigned Quizzes</h4>' +
+            '<div style="display:flex;gap:8px;">' +
+              '<button type="button" class="btn btn-sm btn-yellow" data-action="manage-class-quizzes" data-id="' + esc(cls.id) + '">' + (isManaging ? 'Hide Picker' : 'Assign Quizzes') + '</button>' +
+              (ui.confirmDeleteId === confirmKey
+                ? '<button type="button" class="btn btn-sm btn-coral" data-action="delete-class-confirm" data-id="' + esc(cls.id) + '">Confirm</button>' +
+                  '<button type="button" class="btn btn-sm btn-soft" data-action="cancel-delete">Cancel</button>'
+                : '<button type="button" class="btn btn-sm btn-soft" data-action="ask-delete" data-key="' + esc(confirmKey) + '" aria-label="Delete class">' + iconSvg('trash', 14) + '</button>') +
+            '</div>' +
+          '</div>' +
+          (assignedQuizzes.length
+            ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' +
+                assignedQuizzes.map(function (q) {
+                  return '<span class="tag" style="background:' + subjectInfo(q.subject).soft + ';">' + esc(q.title) + ' (' + q.questions.length + ' Qs)</span>';
+                }).join('') +
+              '</div>'
+            : '<p style="font-size:0.84rem;color:var(--muted);font-weight:600;">No quizzes assigned yet. Assign quizzes or pick from the Template Library.</p>') +
+          assignChecklist +
+          '<hr class="divider" />' +
+          '<h4 style="font-size:0.95rem;font-weight:900;margin-bottom:8px;">Joined Students</h4>' +
+          studentListHtml +
+        '</article>';
+      }).join('');
+
+      return '<div class="section-head">' +
+        '<div><h1 class="section-title">My Classes</h1><p class="section-sub">Create classes, share the 6-character Join Code, assign quizzes, and monitor joined students.</p></div>' +
+      '</div>' +
+      '<div class="builder-layout">' +
+        '<div class="card card-tint-sun">' +
+          '<h3 style="font-size:1.18rem;font-weight:900;margin-bottom:12px;">Create a Class</h3>' +
+          '<form data-form="create-class" novalidate>' +
+            '<div class="field">' +
+              '<label class="field-label" for="cls-name">Class Name</label>' +
+              '<input id="cls-name" class="input" type="text" placeholder="e.g. Section 5A Science" value="' + esc(ui.teacherClassName) + '" data-bind="teacherClassName" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<span class="field-label">Standard (Class 1 to 8)</span>' +
+              '<div class="class-pills compact">' + stdPills + '</div>' +
+            '</div>' +
+            (ui.teacherClassErr ? '<div class="notice notice-err">' + esc(ui.teacherClassErr) + '</div>' : '') +
+            (ui.teacherClassMsg ? '<div class="notice notice-ok">' + esc(ui.teacherClassMsg) + '</div>' : '') +
+            '<button type="submit" class="btn btn-yellow btn-lg">' + iconSvg('plus', 17) + ' Create Class</button>' +
+          '</form>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:16px;">' +
+          (classes.length ? classCards : '<div class="empty-state">You have not created any classes yet. Use the form to create a class and get its unique 6-character Join Code.</div>') +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderTeacherCreateQuiz() {
+      if (ui.builder.target !== 'teacher') resetBuilder('teacher', null);
+      var tName = (state.session.teacherName || '').trim().toLowerCase();
+      var myQuizzes = state.quizzes.filter(function (q) {
+        return q.owner === 'teacher' && (q.ownerName || '').trim().toLowerCase() === tName;
+      });
+
+      var myQuizHtml = myQuizzes.map(function (q) {
+        var meta = subjectInfo(q.subject);
+        var confirmKey = 'quiz_' + q.id;
+        return '<div class="quiz-card">' +
+          '<div>' +
+            '<div class="quiz-stripe" style="background:' + meta.color + ';"></div>' +
+            '<h4 style="font-size:1.06rem;font-weight:900;">' + esc(q.title) + '</h4>' +
+            '<div class="quiz-meta">' +
+              '<span class="tag" style="background:' + meta.soft + ';">' + esc(q.subject) + '</span>' +
+              '<span class="tag">Class ' + q.standard + '</span>' +
+              '<span class="tag tabular">' + q.questions.length + ' Qs</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-sm btn-yellow" data-action="teacher-edit-quiz" data-id="' + esc(q.id) + '">' + iconSvg('edit', 14) + ' Edit</button>' +
+            (ui.confirmDeleteId === confirmKey
+              ? '<button type="button" class="btn btn-sm btn-coral" data-action="delete-quiz-confirm" data-id="' + esc(q.id) + '">Confirm</button>' +
+                '<button type="button" class="btn btn-sm btn-soft" data-action="cancel-delete">Cancel</button>'
+              : '<button type="button" class="btn btn-sm btn-soft" data-action="ask-delete" data-key="' + esc(confirmKey) + '">' + iconSvg('trash', 14) + ' Delete</button>') +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      return '<div class="section-head">' +
+        '<div><h1 class="section-title">Create a Quiz</h1><p class="section-sub">Set quiz metadata on the left and build multiple-choice questions on the right.</p></div>' +
+      '</div>' +
+      '<form data-form="quiz-builder" data-mode="teacher" novalidate>' +
+        '<div class="builder-layout" style="margin-bottom:28px;">' +
+          renderBuilderMetadataColumn('teacher') +
+          renderBuilderQuestionsColumn() +
+        '</div>' +
+      '</form>' +
+      '<hr class="divider" />' +
+      '<div class="section-head" style="margin-top:20px;">' +
+        '<h2 class="section-title">My Created Quizzes (' + myQuizzes.length + ')</h2>' +
+      '</div>' +
+      (myQuizzes.length
+        ? '<div class="grid-3">' + myQuizHtml + '</div>'
+        : '<div class="empty-state">No custom quizzes created yet. Save a quiz above or clone one from the Template Library.</div>');
+    }
+
+    function renderTeacherTemplates() {
+      var myClasses = getTeacherClasses();
+      var search = ui.teacherTemplateSearch.trim().toLowerCase();
+      var stdFilter = ui.teacherTemplateStd;
+
+      var templates = state.quizzes.filter(function (q) {
+        if (q.owner !== 'admin' && !q.isTemplate) return false;
+        if (stdFilter !== 'all' && Number(q.standard) !== Number(stdFilter)) return false;
+        if (search && q.title.toLowerCase().indexOf(search) === -1 && q.subject.toLowerCase().indexOf(search) === -1) return false;
+        return true;
+      });
+
+      var stdOpts = '<option value="all">All Classes</option>';
+      for (var c = 1; c <= 8; c++) {
+        stdOpts += '<option value="' + c + '"' + (String(stdFilter) === String(c) ? ' selected' : '') + '>Class ' + c + '</option>';
+      }
+
+      var cards = templates.map(function (q) {
+        var meta = subjectInfo(q.subject);
+        var selectedCls = ui.teacherAssignTarget[q.id] || (myClasses[0] ? myClasses[0].id : '');
+        var clsOpts = myClasses.map(function (cl) {
+          return '<option value="' + esc(cl.id) + '"' + (selectedCls === cl.id ? ' selected' : '') + '>' + esc(cl.name) + ' (' + esc(cl.joinCode) + ')</option>';
+        }).join('');
+
+        return '<article class="quiz-card">' +
+          '<div>' +
+            '<div class="quiz-stripe" style="background:' + meta.color + ';"></div>' +
+            '<h3 style="font-size:1.12rem;font-weight:900;">' + esc(q.title) + '</h3>' +
+            '<div class="quiz-meta">' +
+              '<span class="tag" style="background:' + meta.soft + ';">' + esc(q.subject) + '</span>' +
+              '<span class="tag">Class ' + q.standard + '</span>' +
+              '<span class="tag tabular">' + q.questions.length + ' Qs</span>' +
+            '</div>' +
+            '<details style="margin-top:12px;">' +
+              '<summary style="cursor:pointer;font-weight:800;font-size:0.84rem;color:var(--muted);">Preview questions</summary>' +
+              '<ol style="margin:8px 0 0;padding-left:18px;font-size:0.83rem;font-weight:600;display:flex;flex-direction:column;gap:4px;">' +
+                q.questions.slice(0, 5).map(function (item) {
+                  return '<li>' + esc(item.text) + '</li>';
+                }).join('') +
+                (q.questions.length > 5 ? '<li style="list-style:none;color:var(--muted);">+ ' + (q.questions.length - 5) + ' more questions</li>' : '') +
+              '</ol>' +
+            '</details>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;">' +
+            '<button type="button" class="btn btn-sm btn-yellow" style="width:100%;" data-action="clone-template" data-id="' + esc(q.id) + '">Clone to My Quizzes</button>' +
+            (myClasses.length
+              ? '<div style="display:flex;gap:6px;">' +
+                  '<select class="select" style="padding:7px 10px;font-size:0.82rem;" data-action-bind="assign-target" data-quiz-id="' + esc(q.id) + '">' + clsOpts + '</select>' +
+                  '<button type="button" class="btn btn-sm btn-mint" data-action="assign-template" data-id="' + esc(q.id) + '">Assign</button>' +
+                '</div>'
+              : '<span style="font-size:0.78rem;font-weight:700;color:var(--muted);">Create a class in My Classes to assign directly.</span>') +
+          '</div>' +
+        '</article>';
+      }).join('');
+
+      return '<div class="section-head">' +
+        '<div><h1 class="section-title">Template Library</h1><p class="section-sub">Clone ready-made curriculum quizzes or assign them straight to your classes.</p></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+          '<input class="input" style="width:220px;" type="search" placeholder="Search templates..." value="' + esc(ui.teacherTemplateSearch) + '" data-bind="teacherTemplateSearch" />' +
+          '<select class="select" style="width:140px;" data-bind="teacherTemplateStd">' + stdOpts + '</select>' +
+        '</div>' +
+      '</div>' +
+      (ui.teacherAssignMsg ? '<div class="notice notice-ok">' + esc(ui.teacherAssignMsg) + '</div>' : '') +
+      (templates.length ? '<div class="grid-3">' + cards + '</div>' : '<div class="empty-state">No template quizzes match this filter.</div>');
+    }
+
+    /* =====================================================================
+       RENDER: STUDENT DASHBOARD (100% PURE — zero Admin elements)
+       ===================================================================== */
+    function renderStudentDashboard() {
+      var student = getCurrentStudent();
+      if (!student) {
+        state.session.role = null;
+        saveState();
+        return renderLogin();
+      }
+
+      var tab = state.session.studentTab || 'dashboard';
+      var topbar = '<header class="topbar"><div class="topbar-inner">' +
+        renderBrandMark() +
+        '<nav class="nav-pills" aria-label="Student navigation">' +
+          '<button type="button" class="nav-pill' + (tab === 'avatar' ? ' active' : '') + '" data-action="student-tab" data-tab="avatar">My Avatar</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'dashboard' ? ' active' : '') + '" data-action="student-tab" data-tab="dashboard">My Dashboard</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'join' ? ' active' : '') + '" data-action="student-tab" data-tab="join">Join Class</button>' +
+          '<button type="button" class="nav-pill' + (tab === 'interactions' ? ' active' : '') + '" data-action="student-tab" data-tab="interactions">Interactions</button>' +
+        '</nav>' +
+        '<div class="topbar-actions">' +
+          '<button type="button" class="btn btn-sm btn-soft" data-action="sign-out">' + iconSvg('logout', 15) + ' Sign Out</button>' +
+        '</div>' +
+      '</div></header>';
+
+      var body = '';
+      if (ui.play.active) {
+        body = renderQuizGameplay(student);
+      } else if (tab === 'avatar') {
+        body = renderStudentAvatar(student);
+      } else if (tab === 'join') {
+        body = renderStudentJoinClass(student);
+      } else if (tab === 'interactions') {
+        body = renderStudentInteractions();
+      } else {
+        body = renderStudentHome(student);
+      }
+
+      return topbar + '<main class="container">' + body + '</main>';
+    }
+
+    function renderStudentHome(student) {
+      var diff = student.difficulty || 'medium';
+      var accuracy = getStudentAccuracy(student);
+
+      var diffRow = ['easy', 'medium', 'hard'].map(function (dk) {
+        var d = DIFFICULTIES[dk];
+        return '<button type="button" class="diff-btn' + (diff === dk ? ' active' : '') + '" data-diff="' + dk + '" data-action="set-difficulty" data-val="' + dk + '">' +
+          d.label + '<span>' + d.seconds + 's</span>' +
+        '</button>';
+      }).join('');
+
+      var classQuickPills = '';
+      for (var c = 1; c <= 8; c++) {
+        classQuickPills += '<button type="button" class="class-pill' + (Number(student.standard) === c ? ' active' : '') + '" style="min-height:32px;font-size:0.8rem;" data-action="student-set-class" data-val="' + c + '">' + c + '</button>';
+      }
+
+      var joinedClasses = state.classes.filter(function (cl) {
+        return student.joinedClassCodes.indexOf(cl.joinCode) !== -1;
+      });
+
+      var sidebar = '<aside class="sidebar-sticky">' +
+        '<div class="card" style="text-align:center;">' +
+          renderAvatarSvg(student.avatar, 'avatar-mini') +
+          '<h2 style="font-size:1.3rem;font-weight:900;">' + esc(student.name) + '</h2>' +
+          '<div style="font-size:0.84rem;font-weight:800;color:var(--muted);margin-bottom:14px;">Standard ' + student.standard + '</div>' +
+          '<div class="stat-grid">' +
+            '<div class="stat-box" style="background:#FFF6D1;"><div class="stat-num">' + (student.points || 0) + '</div><div class="stat-lbl">Points</div></div>' +
+            '<div class="stat-box" style="background:#D1FAE5;"><div class="stat-num">' + accuracy + '%</div><div class="stat-lbl">Accuracy</div></div>' +
+            '<div class="stat-box" style="background:#DBEAFE;"><div class="stat-num">' + (student.bestStreak || 0) + '</div><div class="stat-lbl">Best Streak</div></div>' +
+          '</div>' +
+          '<hr class="divider" />' +
+          '<div style="text-align:left;margin-bottom:14px;">' +
+            '<div class="field-label" style="margin-bottom:6px;">Difficulty</div>' +
+            '<div class="diff-row">' + diffRow + '</div>' +
+          '</div>' +
+          '<div style="text-align:left;">' +
+            '<div class="field-label" style="margin-bottom:6px;">Standard (1 to 8)</div>' +
+            '<div class="class-pills compact">' + classQuickPills + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card card-tint-blue">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
+            '<h3 style="font-size:0.98rem;font-weight:900;">Joined Classes</h3>' +
+            '<button type="button" class="btn btn-sm btn-yellow" data-action="student-tab" data-tab="join">+ Join</button>' +
+          '</div>' +
+          (joinedClasses.length
+            ? joinedClasses.map(function (cl) {
+                return '<div style="font-size:0.84rem;font-weight:800;padding:6px 0;border-top:1.5px dashed rgba(30,30,30,0.2);display:flex;justify-content:space-between;">' +
+                  '<span>' + esc(cl.name) + '</span>' +
+                  '<span class="tabular" style="color:var(--navy);">' + esc(cl.joinCode) + '</span>' +
+                '</div>';
+              }).join('')
+            : '<p style="font-size:0.82rem;font-weight:600;color:var(--muted);">No class joined yet. Use a teacher’s 6-character code to unlock class quizzes.</p>') +
+        '</div>' +
+      '</aside>';
+
+      var subjectCardsHtml = SUBJECT_CARDS.map(function (s) {
+        var count = state.quizzes.filter(function (q) { return quizMatchesSubjectCard(q, s.key); }).length;
+        var selected = ui.studentSubjectFilter === s.key;
+        return '<button type="button" class="subject-card' + (selected ? ' selected' : '') + '" style="background:' + s.bg + ';color:' + s.text + ';" data-action="filter-subject" data-val="' + esc(s.key) + '">' +
+          '<div>' +
+            '<div class="subject-card-title">' + esc(s.label) + '</div>' +
+            '<div class="subject-card-meta">' + esc(s.desc) + '</div>' +
+            '<div class="subject-card-meta tabular" style="margin-top:6px;font-weight:900;">' + count + ' quiz' + (count === 1 ? '' : 'zes') + '</div>' +
+          '</div>' +
+          '<span class="subject-icon-box">' + iconSvg(s.icon, 22) + '</span>' +
+        '</button>';
+      }).join('');
+
+      var practicePool = state.quizzes.filter(function (q) {
+        if (q.owner !== 'admin' && !q.isTemplate) return false;
+        if (!quizMatchesSubjectCard(q, ui.studentSubjectFilter)) return false;
+        return true;
+      });
+
+      var classMatched = practicePool.filter(function (q) { return Number(q.standard) === Number(student.standard); });
+      var showingPool = ui.studentClassScope === 'all' ? practicePool : classMatched;
+
+      var practiceHtml = showingPool.map(function (q) {
+        var meta = subjectInfo(q.subject);
+        return '<article class="quiz-card">' +
+          '<div>' +
+            '<div class="quiz-stripe" style="background:' + meta.color + ';"></div>' +
+            '<h4 style="font-size:1.1rem;font-weight:900;">' + esc(q.title) + '</h4>' +
+            '<div class="quiz-meta">' +
+              '<span class="tag" style="background:' + meta.soft + ';">' + esc(q.subject) + '</span>' +
+              '<span class="tag">Class ' + q.standard + '</span>' +
+              '<span class="tag tabular">' + q.questions.length + ' Qs</span>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-yellow btn-sm" style="width:100%;" data-action="start-quiz" data-id="' + esc(q.id) + '">' + iconSvg('play', 14) + ' Play Quiz</button>' +
+        '</article>';
+      }).join('');
+
+      var teacherClassSections = '';
+      if (joinedClasses.length > 0) {
+        teacherClassSections = '<div style="margin-top:28px;">' +
+          '<div class="section-head">' +
+            '<div><h2 class="section-title">Quizzes from Joined Classes</h2><p class="section-sub">Assigned directly by your teachers.</p></div>' +
+          '</div>' +
+          joinedClasses.map(function (cl) {
+            var qList = (cl.assignedQuizIds || []).map(function (id) {
+              return state.quizzes.find(function (q) { return q.id === id; });
+            }).filter(function (q) {
+              return q && quizMatchesSubjectCard(q, ui.studentSubjectFilter);
+            });
+
+            return '<div class="card card-tint-mint" style="margin-bottom:16px;">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;">' +
+                '<h3 style="font-size:1.14rem;font-weight:900;">' + esc(cl.name) + '</h3>' +
+                '<div style="display:flex;gap:6px;"><span class="tag">Class ' + cl.standard + '</span><span class="tag" style="background:var(--sun);">' + esc(cl.joinCode) + '</span></div>' +
+              '</div>' +
+              (qList.length
+                ? '<div class="grid-2">' + qList.map(function (q) {
+                    var meta = subjectInfo(q.subject);
+                    return '<article class="quiz-card">' +
+                      '<div>' +
+                        '<div class="quiz-stripe" style="background:' + meta.color + ';"></div>' +
+                        '<h4 style="font-size:1.05rem;font-weight:900;">' + esc(q.title) + '</h4>' +
+                        '<div class="quiz-meta">' +
+                          '<span class="tag" style="background:' + meta.soft + ';">' + esc(q.subject) + '</span>' +
+                          '<span class="tag tabular">' + q.questions.length + ' Qs</span>' +
+                        '</div>' +
+                      '</div>' +
+                      '<button type="button" class="btn btn-mint btn-sm" style="width:100%;" data-action="start-quiz" data-id="' + esc(q.id) + '">' + iconSvg('play', 14) + ' Play Quiz</button>' +
+                    '</article>';
+                  }).join('') + '</div>'
+                : '<p style="font-size:0.88rem;font-weight:700;color:var(--muted);">No matching quizzes assigned to this class yet.</p>') +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
+
+      var main = '<section>' +
+        '<div class="section-head">' +
+          '<div><h1 class="section-title">Explore Subjects</h1><p class="section-sub">Click a subject card to filter quizzes below.</p></div>' +
+          (ui.studentSubjectFilter !== 'all'
+            ? '<button type="button" class="btn btn-sm btn-soft" data-action="filter-subject" data-val="all">Show All Subjects</button>'
+            : '') +
+        '</div>' +
+        '<div class="subject-grid" style="margin-bottom:28px;">' + subjectCardsHtml + '</div>' +
+        '<div class="section-head">' +
+          '<div><h2 class="section-title">Practice Quizzes' + (ui.studentSubjectFilter !== 'all' ? ' — ' + esc(ui.studentSubjectFilter) : '') + '</h2>' +
+            '<p class="section-sub">' + (ui.studentClassScope === 'all' ? 'Showing quizzes across Classes 1 to 8.' : 'Showing practice quizzes for Class ' + student.standard + '.') + '</p>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="btn btn-sm ' + (ui.studentClassScope === 'mine' ? 'btn-yellow' : 'btn-soft') + '" data-action="class-scope" data-val="mine">Class ' + student.standard + '</button>' +
+            '<button type="button" class="btn btn-sm ' + (ui.studentClassScope === 'all' ? 'btn-yellow' : 'btn-soft') + '" data-action="class-scope" data-val="all">All Classes</button>' +
+          '</div>' +
+        '</div>' +
+        (showingPool.length
+          ? '<div class="grid-2">' + practiceHtml + '</div>'
+          : '<div class="empty-state">' +
+              '<p style="margin-bottom:10px;">No practice quizzes found specifically for Class ' + student.standard + (ui.studentSubjectFilter !== 'all' ? ' in ' + esc(ui.studentSubjectFilter) : '') + '.</p>' +
+              '<button type="button" class="btn btn-sm btn-yellow" data-action="class-scope" data-val="all">Browse All Classes</button>' +
+            '</div>') +
+        teacherClassSections +
+      '</section>';
+
+      return '<div class="student-layout">' + sidebar + main + '</div>';
+    }
+
+    function renderQuizGameplay(student) {
+      var p = ui.play;
+      var quiz = state.quizzes.find(function (q) { return q.id === p.quizId; });
+      if (!quiz || !quiz.questions.length) {
+        stopTimer();
+        p.active = false;
+        return renderStudentHome(student);
+      }
+
+      if (p.finished) {
+        var total = quiz.questions.length;
+        var runAcc = total ? Math.round((p.runCorrect / total) * 100) : 0;
+        var reviewRows = p.answers.map(function (ans, idx) {
+          return '<div class="card-flat" style="margin-bottom:10px;background:' + (ans.isCorrect ? '#ECFDF5' : '#FFF1F2') + ';">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">' +
+              '<span style="font-weight:900;font-size:0.9rem;">Q' + (idx + 1) + '. ' + esc(ans.questionText) + '</span>' +
+              '<span class="tag" style="background:' + (ans.isCorrect ? '#A7F3D0' : '#FECDD3') + ';">' + (ans.isCorrect ? 'Correct' : (ans.selectedOption === null ? 'Time Up' : 'Wrong')) + '</span>' +
+            '</div>' +
+            '<div style="font-size:0.84rem;font-weight:700;color:var(--ink);">Answer: ' + esc(ans.options[ans.correctIndex]) +
+              (ans.selectedOption !== null && !ans.isCorrect ? ' · You picked: ' + esc(ans.options[ans.selectedOption]) : '') +
+            '</div>' +
+            (ans.explanation ? '<div style="font-size:0.82rem;color:var(--muted);margin-top:4px;font-weight:600;">' + esc(ans.explanation) + '</div>' : '') +
+          '</div>';
+        }).join('');
+
+        return '<div class="play-shell">' +
+          '<div class="card card-lg" style="text-align:center;margin-bottom:20px;background:#FFF6D1;">' +
+            renderAvatarSvg(student.avatar, 'avatar-mini') +
+            '<h1 style="font-size:2rem;font-weight:900;">' + (runAcc >= 80 ? 'Awesome Work!' : (runAcc >= 50 ? 'Great Effort!' : 'Keep Practicing!')) + '</h1>' +
+            '<p class="section-sub" style="margin-bottom:18px;">' + esc(quiz.title) + ' completed</p>' +
+            '<div class="grid-4" style="margin-bottom:20px;">' +
+              '<div class="stat-box" style="background:#FFFFFF;"><div class="stat-num">' + p.runCorrect + '/' + total + '</div><div class="stat-lbl">Score</div></div>' +
+              '<div class="stat-box" style="background:#D1FAE5;"><div class="stat-num">' + runAcc + '%</div><div class="stat-lbl">Run Accuracy</div></div>' +
+              '<div class="stat-box" style="background:#DBEAFE;"><div class="stat-num">+' + p.runPoints + '</div><div class="stat-lbl">Points Earned</div></div>' +
+              '<div class="stat-box" style="background:#FCE7F3;"><div class="stat-num">' + p.runBestStreak + '</div><div class="stat-lbl">Run Streak</div></div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-yellow" data-action="start-quiz" data-id="' + esc(quiz.id) + '">Play Again</button>' +
+              '<button type="button" class="btn btn-soft" data-action="exit-quiz">Back to Dashboard</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<h2 style="font-size:1.25rem;font-weight:900;margin-bottom:12px;">Answer Review</h2>' +
+            reviewRows +
+          '</div>' +
+        '</div>';
+      }
+
+      var q = quiz.questions[p.index];
+      var pct = Math.max(0, Math.min(100, Math.round((p.timeLeft / p.timeTotal) * 100)));
+      var timerColor = pct > 50 ? '#10B981' : (pct > 25 ? '#F59E0B' : '#F43F5E');
+      var letters = ['A', 'B', 'C', 'D'];
+      var meta = subjectInfo(quiz.subject);
+
+      var optsHtml = q.options.map(function (opt, oi) {
+        var cls = 'option-btn';
+        var status = '';
+        if (p.answered) {
+          if (oi === q.correctIndex) {
+            cls += ' opt-correct';
+            status = '<span class="option-status">Correct</span>';
+          } else if (oi === p.selectedOption) {
+            cls += ' opt-wrong';
+            status = '<span class="option-status">Wrong</span>';
+          }
+        }
+        return '<button type="button" class="' + cls + '" data-action="answer-option" data-oi="' + oi + '"' + (p.answered ? ' disabled' : '') + '>' +
+          '<span class="option-letter">' + letters[oi] + '</span>' +
+          '<span>' + esc(opt) + '</span>' +
+          status +
+        '</button>';
+      }).join('');
+
+      var feedbackHtml = '';
+      if (p.answered) {
+        var isRight = p.selectedOption === q.correctIndex;
+        var diffInfo = DIFFICULTIES[student.difficulty || 'medium'];
+        feedbackHtml = '<div class="notice ' + (isRight ? 'notice-ok' : 'notice-err') + '" style="margin-top:16px;margin-bottom:0;">' +
+          (isRight
+            ? 'Correct! +' + (diffInfo.points + (p.runStreak >= 3 ? 5 : 0)) + ' points' + (p.runStreak >= 3 ? ' (includes +5 streak bonus!)' : '.')
+            : (p.selectedOption === null ? 'Time is up! ' : 'Not quite! ') + 'Correct answer: ' + esc(q.options[q.correctIndex]) + '.') +
+          (q.explanation ? '<div style="margin-top:4px;font-weight:600;">' + esc(q.explanation) + '</div>' : '') +
+        '</div>' +
+        '<div style="display:flex;justify-content:flex-end;margin-top:14px;">' +
+          '<button type="button" class="btn btn-yellow" data-action="next-question">' +
+            (p.index + 1 >= quiz.questions.length ? 'See Results' : 'Next Question') +
+          '</button>' +
+        '</div>';
+      }
+
+      return '<div class="play-shell">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">' +
+          '<button type="button" class="btn btn-sm btn-soft" data-action="exit-quiz">' + iconSvg('back', 15) + ' Exit Quiz</button>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<span class="tag tabular" style="background:#FFF6D1;">Points: ' + (student.points || 0) + '</span>' +
+            '<span class="tag tabular" style="background:#D1FAE5;">Accuracy: ' + getStudentAccuracy(student) + '%</span>' +
+            '<span class="tag tabular" style="background:#DBEAFE;">Streak: ' + p.runStreak + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card card-lg">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
+            '<div>' +
+              '<div class="quiz-meta" style="margin-top:0;margin-bottom:6px;">' +
+                '<span class="tag" style="background:' + meta.soft + ';">' + esc(quiz.subject) + '</span>' +
+                '<span class="tag tabular">Question ' + (p.index + 1) + ' of ' + quiz.questions.length + '</span>' +
+              '</div>' +
+              '<h1 style="font-size:1.3rem;font-weight:900;">' + esc(quiz.title) + '</h1>' +
+            '</div>' +
+            '<div class="code-badge" id="play-timer-num" style="background:' + (pct <= 25 ? '#FECDD3' : 'var(--sun)') + ';letter-spacing:0.04em;">' + p.timeLeft + 's</div>' +
+          '</div>' +
+          '<div class="timer-track"><div id="play-timer-bar" class="timer-fill" style="width:' + pct + '%;background:' + timerColor + ';"></div></div>' +
+          '<h2 style="font-size:1.38rem;font-weight:900;line-height:1.32;margin-top:16px;">' + esc(q.text) + '</h2>' +
+          '<div class="option-list">' + optsHtml + '</div>' +
+          feedbackHtml +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderStudentJoinClass(student) {
+      var joinedClasses = state.classes.filter(function (cl) {
+        return student.joinedClassCodes.indexOf(cl.joinCode) !== -1;
+      });
+
+      var joinedHtml = joinedClasses.map(function (cl) {
+        var qCount = (cl.assignedQuizIds || []).filter(function (id) {
+          return state.quizzes.some(function (q) { return q.id === id; });
+        }).length;
+        return '<div class="card card-tint-mint" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">' +
+          '<div>' +
+            '<h3 style="font-size:1.14rem;font-weight:900;">' + esc(cl.name) + '</h3>' +
+            '<div class="quiz-meta">' +
+              '<span class="tag">Class ' + cl.standard + '</span>' +
+              '<span class="tag">Teacher: ' + esc(cl.teacherName) + '</span>' +
+              '<span class="tag tabular">' + qCount + ' Quiz' + (qCount === 1 ? '' : 'zes') + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<span class="code-badge" style="font-size:0.95rem;">' + esc(cl.joinCode) + '</span>' +
+            '<button type="button" class="btn btn-sm btn-yellow" data-action="student-tab" data-tab="dashboard">View Quizzes</button>' +
+            '<button type="button" class="btn btn-sm btn-soft" data-action="leave-class" data-code="' + esc(cl.joinCode) + '">Leave</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      return '<div style="max-width:740px;margin:0 auto;">' +
+        '<div class="card card-lg card-tint-sun" style="margin-bottom:24px;">' +
+          '<h1 style="font-size:1.7rem;font-weight:900;">Join a Teacher’s Class</h1>' +
+          '<p class="section-sub" style="margin-bottom:18px;">Enter the 6-character Join Code shared by your teacher to unlock all quizzes assigned to that class.</p>' +
+          '<form data-form="join-class" novalidate style="display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;">' +
+            '<input class="input" type="text" maxlength="6" placeholder="e.g. AB4K9P" value="' + esc(ui.joinCodeInput) + '" data-bind="joinCodeInput" style="flex:1;min-width:200px;text-transform:uppercase;font-family:ui-monospace,monospace;font-weight:900;font-size:1.25rem;letter-spacing:0.18em;text-align:center;" />' +
+            '<button type="submit" class="btn btn-yellow" style="min-height:48px;padding:0 28px;">Join Class</button>' +
+          '</form>' +
+          (ui.joinErr ? '<div class="notice notice-err" style="margin-top:14px;margin-bottom:0;">' + esc(ui.joinErr) + '</div>' : '') +
+          (ui.joinMsg ? '<div class="notice notice-ok" style="margin-top:14px;margin-bottom:0;">' + esc(ui.joinMsg) + '</div>' : '') +
+        '</div>' +
+        '<h2 class="section-title" style="margin-bottom:14px;">My Joined Classes (' + joinedClasses.length + ')</h2>' +
+        '<div style="display:flex;flex-direction:column;gap:12px;">' +
+          (joinedClasses.length ? joinedHtml : '<div class="empty-state">You have not joined any teacher classes yet.</div>') +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderStudentAvatar(student) {
+      var a = Object.assign({}, DEFAULT_AVATAR, student.avatar || {});
+
+      function swatchGroup(label, prop, colors) {
+        return '<div class="field">' +
+          '<span class="field-label">' + label + '</span>' +
+          '<div class="swatch-row">' +
+            colors.map(function (col) {
+              return '<button type="button" class="swatch' + (a[prop] === col ? ' active' : '') + '" style="background:' + col + ';" data-action="avatar-set" data-prop="' + prop + '" data-val="' + col + '" aria-label="' + label + ' ' + col + '"></button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      }
+
+      function pillGroup(label, prop, items) {
+        return '<div class="field">' +
+          '<span class="field-label">' + label + '</span>' +
+          '<div class="choice-pills">' +
+            items.map(function (it) {
+              var val = typeof it === 'string' ? it : it.key;
+              var lbl = typeof it === 'string' ? it : it.label;
+              return '<button type="button" class="choice-pill' + (a[prop] === val ? ' active' : '') + '" data-action="avatar-set" data-prop="' + prop + '" data-val="' + esc(val) + '">' + esc(lbl) + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      }
+
+      return '<div class="section-head">' +
+        '<div><h1 class="section-title">My Avatar</h1><p class="section-sub">Customize your study avatar. Every change saves automatically to your browser.</p></div>' +
+        '<button type="button" class="btn btn-sm btn-pink" data-action="avatar-randomize">' + iconSvg('shuffle', 15) + ' Randomize</button>' +
+      '</div>' +
+      '<div class="avatar-layout">' +
+        '<div class="card" style="text-align:center;">' +
+          renderAvatarSvg(a, 'avatar-frame') +
+          '<h2 style="font-size:1.35rem;font-weight:900;">' + esc(student.name) + '</h2>' +
+          '<p class="section-sub" style="margin-bottom:14px;">Standard ' + student.standard + ' · ' + (student.points || 0) + ' pts</p>' +
+          (ui.avatarSavedMsg ? '<div class="notice notice-ok" style="margin-bottom:10px;">' + esc(ui.avatarSavedMsg) + '</div>' : '') +
+          '<button type="button" class="btn btn-yellow btn-lg" data-action="avatar-save">Save Avatar</button>' +
+        '</div>' +
+        '<div class="card">' +
+          swatchGroup('Skin', 'skin', SKIN_TONES) +
+          swatchGroup('Hair Colour', 'hairColor', HAIR_COLORS) +
+          swatchGroup('Outfit Colour', 'outfitColor', OUTFIT_COLORS) +
+          '<hr class="divider" />' +
+          pillGroup('Orbit', 'orbit', ORBITS) +
+          pillGroup('Hair Style', 'hairStyle', HAIR_STYLES) +
+          pillGroup('Dress / Outfit', 'outfit', OUTFIT_STYLES) +
+          pillGroup('Accessory', 'accessory', ACCESSORIES) +
+          pillGroup('Background', 'bg', BG_THEMES) +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderStudentInteractions() {
+      var cards = state.interactions.map(function (site, idx) {
+        var accentPalette = ['#3B82F6', '#10B981', '#F59E0B', '#F43F5E', '#F472B6', '#1E3A8A'];
+        var stripe = accentPalette[idx % accentPalette.length];
+        return '<article class="quiz-card">' +
+          '<div>' +
+            '<div class="quiz-stripe" style="background:' + stripe + ';"></div>' +
+            '<h3 style="font-size:1.25rem;font-weight:900;">' + esc(site.name) + '</h3>' +
+            '<p style="font-size:0.82rem;font-weight:700;color:#1D4ED8;word-break:break-all;margin:4px 0 12px;">' + esc(site.url) + '</p>' +
+            '<div class="card-flat">' +
+              '<div style="font-weight:900;font-size:0.82rem;margin-bottom:6px;">How to Interact</div>' +
+              '<div style="font-size:0.9rem;font-weight:600;white-space:pre-line;">' + esc(site.instructions) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<a class="btn btn-yellow" style="width:100%;" href="' + esc(site.url) + '" target="_blank" rel="noopener noreferrer">Open Website ' + iconSvg('ext', 16) + '</a>' +
+        '</article>';
+      }).join('');
+
+      return '<div class="section-head">' +
+        '<div><h1 class="section-title">Interactive Study Websites</h1><p class="section-sub">Explore hands-on simulations and visual tools to boost your understanding.</p></div>' +
+      '</div>' +
+      (state.interactions.length ? '<div class="grid-2">' + cards + '</div>' : '<div class="empty-state">No interactive websites have been added yet.</div>');
+    }
+
+    /* =====================================================================
+       ROOT RENDERER
+       ===================================================================== */
+    function render() {
+      var root = document.getElementById('app');
+      var html = '';
+      var s = state.session;
+
+      if (!s.role) {
+        html = renderLogin();
+      } else if (s.role === 'admin' && s.adminAuthenticated && !s.demoMode) {
+        html = state.admin.setupComplete ? renderAdminDashboard() : renderAdminSetup();
+      } else if (s.role === 'teacher') {
+        html = renderTeacherDashboard();
+      } else if (s.role === 'student') {
+        html = renderStudentDashboard();
+      } else {
+        html = renderLogin();
+      }
+
+      root.innerHTML = html;
+    }
+
+    /* =====================================================================
+       GAMEPLAY TIMER LOGIC
+       ===================================================================== */
+    function startQuiz(quizId) {
+      stopTimer();
+      var student = getCurrentStudent();
+      var quiz = state.quizzes.find(function (q) { return q.id === quizId; });
+      if (!student || !quiz || !quiz.questions.length) return;
+
+      var diffKey = student.difficulty || 'medium';
+      var totalSec = (DIFFICULTIES[diffKey] || DIFFICULTIES.medium).seconds;
+
+      ui.play = {
+        active: true,
+        quizId: quiz.id,
+        index: 0,
+        timeLeft: totalSec,
+        timeTotal: totalSec,
+        answered: false,
+        selectedOption: null,
+        runCorrect: 0,
+        runPoints: 0,
+        runBestStreak: 0,
+        runStreak: 0,
+        answers: [],
+        finished: false,
+        timerId: null
+      };
+      render();
+      startQuestionTimer();
+    }
+
+    function startQuestionTimer() {
+      stopTimer();
+      ui.play.timerId = setInterval(function () {
+        if (!ui.play.active || ui.play.finished || ui.play.answered) {
+          stopTimer();
+          return;
+        }
+        ui.play.timeLeft -= 1;
+        var numEl = document.getElementById('play-timer-num');
+        var barEl = document.getElementById('play-timer-bar');
+        var pct = Math.max(0, Math.min(100, Math.round((ui.play.timeLeft / ui.play.timeTotal) * 100)));
+        if (numEl) {
+          numEl.textContent = Math.max(0, ui.play.timeLeft) + 's';
+          numEl.style.background = pct <= 25 ? '#FECDD3' : 'var(--sun)';
+        }
+        if (barEl) {
+          barEl.style.width = pct + '%';
+          barEl.style.background = pct > 50 ? '#10B981' : (pct > 25 ? '#F59E0B' : '#F43F5E');
+        }
+        if (ui.play.timeLeft <= 0) {
+          submitAnswer(null);
+        }
+      }, 1000);
+    }
+
+    function submitAnswer(optionIdx) {
+      if (ui.play.answered || ui.play.finished) return;
+      stopTimer();
+
+      var student = getCurrentStudent();
+      var quiz = state.quizzes.find(function (q) { return q.id === ui.play.quizId; });
+      if (!student || !quiz) return;
+      var q = quiz.questions[ui.play.index];
+      var isCorrect = optionIdx === q.correctIndex;
+      var diffInfo = DIFFICULTIES[student.difficulty || 'medium'] || DIFFICULTIES.medium;
+
+      ui.play.answered = true;
+      ui.play.selectedOption = optionIdx;
+
+      student.totalAnswered = (student.totalAnswered || 0) + 1;
+      if (isCorrect) {
+        student.totalCorrect = (student.totalCorrect || 0) + 1;
+        student.currentStreak = (student.currentStreak || 0) + 1;
+        ui.play.runStreak += 1;
+        ui.play.runCorrect += 1;
+        var earned = diffInfo.points + (ui.play.runStreak >= 3 ? 5 : 0);
+        student.points = (student.points || 0) + earned;
+        ui.play.runPoints += earned;
+        if (student.currentStreak > (student.bestStreak || 0)) student.bestStreak = student.currentStreak;
+        if (ui.play.runStreak > ui.play.runBestStreak) ui.play.runBestStreak = ui.play.runStreak;
+      } else {
+        student.currentStreak = 0;
+        ui.play.runStreak = 0;
+      }
+
+      ui.play.answers.push({
+        questionText: q.text,
+        options: q.options.slice(),
+        correctIndex: q.correctIndex,
+        selectedOption: optionIdx,
+        isCorrect: isCorrect,
+        explanation: q.explanation || ''
+      });
+
+      saveState();
+      render();
+    }
+
+    function nextQuestion() {
+      var student = getCurrentStudent();
+      var quiz = state.quizzes.find(function (q) { return q.id === ui.play.quizId; });
+      if (!student || !quiz) return;
+
+      if (ui.play.index + 1 >= quiz.questions.length) {
+        stopTimer();
+        ui.play.finished = true;
+        if (!Array.isArray(student.quizHistory)) student.quizHistory = [];
+        student.quizHistory.unshift({
+          quizId: quiz.id,
+          title: quiz.title,
+          correct: ui.play.runCorrect,
+          total: quiz.questions.length,
+          points: ui.play.runPoints,
+          playedAt: new Date().toISOString()
+        });
+        if (student.quizHistory.length > 30) student.quizHistory.length = 30;
+        saveState();
+        render();
+        return;
+      }
+
+      var totalSec = (DIFFICULTIES[student.difficulty || 'medium'] || DIFFICULTIES.medium).seconds;
+      ui.play.index += 1;
+      ui.play.timeLeft = totalSec;
+      ui.play.timeTotal = totalSec;
+      ui.play.answered = false;
+      ui.play.selectedOption = null;
+      render();
+      startQuestionTimer();
+    }
+
+    /* =====================================================================
+       EVENT DELEGATION — CLICK, INPUT, CHANGE, SUBMIT
+       ===================================================================== */
+    document.addEventListener('click', function (e) {
+      var el = e.target.closest('[data-action]');
+      if (!el) return;
+      var action = el.getAttribute('data-action');
+
+      /* Login */
+      if (action === 'login-tab') {
+        ui.loginTab = el.getAttribute('data-tab');
+        ui.loginError = '';
+        render();
+      } else if (action === 'login-pick-class') {
+        ui.loginStudentClass = Number(el.getAttribute('data-val'));
+        render();
+      } else if (action === 'toggle-login-pw') {
+        ui.loginPwVisible = !ui.loginPwVisible;
+        render();
+      } else if (action === 'toggle-setup-pw') {
+        ui.setupPwVisible = !ui.setupPwVisible;
+        render();
+      } else if (action === 'toggle-prof-pw') {
+        ui.adminProfilePwVisible = !ui.adminProfilePwVisible;
+        render();
+      }
+
+      /* Sign Out */
+      else if (action === 'sign-out') {
+        stopTimer();
+        ui.play.active = false;
+        ui.confirmDeleteId = null;
+        ui.loginError = '';
+        ui.loginTeacherPassword = '';
+        state.session.role = null;
+        state.session.adminAuthenticated = false;
+        state.session.demoMode = null;
+        saveState();
+        render();
+      }
+
+      /* Admin Tabs & Demo Modes */
+      else if (action === 'admin-tab') {
+        state.session.adminTab = el.getAttribute('data-tab');
+        ui.confirmDeleteId = null;
+        ui.adminProfileMsg = '';
+        ui.adminProfileErr = '';
+        ui.interactionMsg = '';
+        ui.interactionErr = '';
+        if (state.session.adminTab === 'quiz' && ui.builder.target !== 'admin') {
+          resetBuilder('admin', null);
+        }
+        saveState();
+        render();
+      } else if (action === 'enter-demo') {
+        stopTimer();
+        ui.play.active = false;
+        var mode = el.getAttribute('data-demo');
+        state.session.adminAuthenticated = true;
+        state.session.demoMode = mode;
+        if (mode === 'teacher') {
+          state.session.role = 'teacher';
+          state.session.teacherTab = 'classes';
+          state.session.teacherName = state.session.teacherName || 'Ms. Clara';
+        } else {
+          state.session.role = 'student';
+          state.session.studentTab = 'dashboard';
+          var demoKey = ensureStudentProfile('Alex Rivera', 5);
+          state.session.studentKey = demoKey;
+        }
+        saveState();
+        render();
+      } else if (action === 'admin-edit-quiz') {
+        var aq = state.quizzes.find(function (q) { return q.id === el.getAttribute('data-id'); });
+        if (aq) {
+          resetBuilder('admin', aq);
+          state.session.adminTab = 'quiz';
+          saveState();
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+
+      /* Quiz Builder */
+      else if (action === 'builder-pick-class') {
+        ui.builder.standard = Number(el.getAttribute('data-val'));
+        render();
+      } else if (action === 'builder-add-q') {
+        ui.builder.questions.push(emptyQuestion());
+        render();
+      } else if (action === 'builder-remove-q') {
+        var rqi = Number(el.getAttribute('data-qi'));
+        if (ui.builder.questions.length > 1) {
+          ui.builder.questions.splice(rqi, 1);
+          render();
+        }
+      } else if (action === 'builder-set-correct') {
+        var qi = Number(el.getAttribute('data-qi'));
+        var oi = Number(el.getAttribute('data-oi'));
+        if (ui.builder.questions[qi]) {
+          ui.builder.questions[qi].correctIndex = oi;
+          render();
+        }
+      } else if (action === 'builder-cancel-edit') {
+        resetBuilder(ui.builder.target || 'admin', null);
+        render();
+      }
+
+      /* Confirm Delete Helpers */
+      else if (action === 'ask-delete') {
+        ui.confirmDeleteId = el.getAttribute('data-key');
+        render();
+      } else if (action === 'cancel-delete') {
+        ui.confirmDeleteId = null;
+        render();
+      } else if (action === 'delete-quiz-confirm') {
+        var delId = el.getAttribute('data-id');
+        state.quizzes = state.quizzes.filter(function (q) { return q.id !== delId; });
+        state.classes.forEach(function (cl) {
+          cl.assignedQuizIds = (cl.assignedQuizIds || []).filter(function (id) { return id !== delId; });
+        });
+        if (ui.builder.editingId === delId) resetBuilder(ui.builder.target || 'admin', null);
+        ui.confirmDeleteId = null;
+        saveState();
+        render();
+      } else if (action === 'delete-interaction-confirm') {
+        var intId = el.getAttribute('data-id');
+        state.interactions = state.interactions.filter(function (it) { return it.id !== intId; });
+        if (ui.interactionDraft.id === intId) {
+          ui.interactionDraft = { id: null, name: '', url: '', instructions: '' };
+        }
+        ui.confirmDeleteId = null;
+        saveState();
+        render();
+      } else if (action === 'edit-interaction') {
+        var found = state.interactions.find(function (it) { return it.id === el.getAttribute('data-id'); });
+        if (found) {
+          ui.interactionDraft = { id: found.id, name: found.name, url: found.url, instructions: found.instructions };
+          ui.interactionMsg = '';
+          ui.interactionErr = '';
+          render();
+        }
+      } else if (action === 'cancel-interaction') {
+        ui.interactionDraft = { id: null, name: '', url: '', instructions: '' };
+        ui.interactionMsg = '';
+        ui.interactionErr = '';
+        render();
+      }
+
+      /* Teacher Actions */
+      else if (action === 'teacher-tab') {
+        state.session.teacherTab = el.getAttribute('data-tab');
+        ui.teacherAssignMsg = '';
+        ui.confirmDeleteId = null;
+        if (state.session.teacherTab === 'create' && ui.builder.target !== 'teacher') {
+          resetBuilder('teacher', null);
+        }
+        saveState();
+        render();
+      } else if (action === 'teacher-class-std') {
+        ui.teacherClassStd = Number(el.getAttribute('data-val'));
+        render();
+      } else if (action === 'copy-code') {
+        var code = el.getAttribute('data-code');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(function () {});
+        }
+        ui.teacherCopiedCode = code;
+        render();
+        setTimeout(function () {
+          if (ui.teacherCopiedCode === code) {
+            ui.teacherCopiedCode = '';
+            render();
+          }
+        }, 1600);
+      } else if (action === 'manage-class-quizzes') {
+        var cid = el.getAttribute('data-id');
+        ui.teacherManageClassId = ui.teacherManageClassId === cid ? null : cid;
+        render();
+      } else if (action === 'close-manage-class') {
+        ui.teacherManageClassId = null;
+        render();
+      } else if (action === 'delete-class-confirm') {
+        var dcid = el.getAttribute('data-id');
+        var removed = state.classes.find(function (c) { return c.id === dcid; });
+        state.classes = state.classes.filter(function (c) { return c.id !== dcid; });
+        if (removed) {
+          Object.keys(state.students).forEach(function (sk) {
+            state.students[sk].joinedClassCodes = (state.students[sk].joinedClassCodes || []).filter(function (c) { return c !== removed.joinCode; });
+          });
+        }
+        ui.confirmDeleteId = null;
+        saveState();
+        render();
+      } else if (action === 'teacher-edit-quiz') {
+        var tq = state.quizzes.find(function (q) { return q.id === el.getAttribute('data-id'); });
+        if (tq) {
+          resetBuilder('teacher', tq);
+          state.session.teacherTab = 'create';
+          saveState();
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } else if (action === 'clone-template') {
+        var src = state.quizzes.find(function (q) { return q.id === el.getAttribute('data-id'); });
+        if (src) {
+          var clone = {
+            id: uid('quiz'),
+            title: src.title + ' (Copy)',
+            subject: src.subject,
+            standard: src.standard,
+            owner: 'teacher',
+            ownerName: state.session.teacherName || 'Teacher',
+            isTemplate: false,
+            createdAt: new Date().toISOString(),
+            questions: src.questions.map(function (q) {
+              return { text: q.text, options: q.options.slice(), correctIndex: q.correctIndex, explanation: q.explanation || '' };
+            })
+          };
+          state.quizzes.push(clone);
+          saveState();
+          resetBuilder('teacher', clone);
+          ui.builder.msg = 'Template cloned to your quizzes. You can customize or save it right away.';
+          state.session.teacherTab = 'create';
+          saveState();
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } else if (action === 'assign-template') {
+        var qid = el.getAttribute('data-id');
+        var myClasses = getTeacherClasses();
+        var targetClsId = ui.teacherAssignTarget[qid] || (myClasses[0] ? myClasses[0].id : '');
+        var clsObj = state.classes.find(function (c) { return c.id === targetClsId; });
+        var qObj = state.quizzes.find(function (q) { return q.id === qid; });
+        if (clsObj && qObj) {
+          if (!Array.isArray(clsObj.assignedQuizIds)) clsObj.assignedQuizIds = [];
+          if (clsObj.assignedQuizIds.indexOf(qid) === -1) {
+            clsObj.assignedQuizIds.push(qid);
+            saveState();
+            ui.teacherAssignMsg = '"' + qObj.title + '" assigned to ' + clsObj.name + ' (' + clsObj.joinCode + ').';
+          } else {
+            ui.teacherAssignMsg = '"' + qObj.title + '" is already assigned to ' + clsObj.name + '.';
+          }
+          render();
+        }
+      }
+
+      /* Student Actions */
+      else if (action === 'student-tab') {
+        stopTimer();
+        ui.play.active = false;
+        state.session.studentTab = el.getAttribute('data-tab');
+        ui.joinMsg = '';
+        ui.joinErr = '';
+        ui.avatarSavedMsg = '';
+        saveState();
+        render();
+      } else if (action === 'set-difficulty') {
+        var st = getCurrentStudent();
+        if (st) {
+          st.difficulty = el.getAttribute('data-val');
+          saveState();
+          render();
+        }
+      } else if (action === 'student-set-class') {
+        var stu = getCurrentStudent();
+        if (stu) {
+          stu.standard = Number(el.getAttribute('data-val'));
+          ui.studentClassScope = 'mine';
+          saveState();
+          render();
+        }
+      } else if (action === 'filter-subject') {
+        var sval = el.getAttribute('data-val');
+        ui.studentSubjectFilter = (ui.studentSubjectFilter === sval && sval !== 'all') ? 'all' : sval;
+        render();
+      } else if (action === 'class-scope') {
+        ui.studentClassScope = el.getAttribute('data-val');
+        render();
+      } else if (action === 'start-quiz') {
+        startQuiz(el.getAttribute('data-id'));
+      } else if (action === 'exit-quiz') {
+        stopTimer();
+        ui.play.active = false;
+        render();
+      } else if (action === 'answer-option') {
+        submitAnswer(Number(el.getAttribute('data-oi')));
+      } else if (action === 'next-question') {
+        nextQuestion();
+      } else if (action === 'leave-class') {
+        var stLeave = getCurrentStudent();
+        var lCode = el.getAttribute('data-code');
+        if (stLeave) {
+          stLeave.joinedClassCodes = stLeave.joinedClassCodes.filter(function (c) { return c !== lCode; });
+          saveState();
+          render();
+        }
+      } else if (action === 'avatar-set') {
+        var stAv = getCurrentStudent();
+        if (stAv) {
+          if (!stAv.avatar) stAv.avatar = Object.assign({}, DEFAULT_AVATAR);
+          stAv.avatar[el.getAttribute('data-prop')] = el.getAttribute('data-val');
+          ui.avatarSavedMsg = '';
+          saveState();
+          render();
+        }
+      } else if (action === 'avatar-randomize') {
+        var stR = getCurrentStudent();
+        if (stR) {
+          stR.avatar = {
+            skin: SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)],
+            hairColor: HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)],
+            outfitColor: OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)],
+            orbit: ORBITS[Math.floor(Math.random() * ORBITS.length)],
+            hairStyle: HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)],
+            outfit: OUTFIT_STYLES[Math.floor(Math.random() * OUTFIT_STYLES.length)],
+            accessory: ACCESSORIES[Math.floor(Math.random() * ACCESSORIES.length)],
+            bg: BG_THEMES[Math.floor(Math.random() * BG_THEMES.length)].key
+          };
+          ui.avatarSavedMsg = 'New random look saved!';
+          saveState();
+          render();
+        }
+      } else if (action === 'avatar-save') {
+        saveState();
+        ui.avatarSavedMsg = 'Avatar saved to browser storage!';
+        render();
+      }
+    });
+
+    /* Two-way input binding without losing focus */
+    document.addEventListener('input', function (e) {
+      var el = e.target;
+      var bind = el.getAttribute('data-bind');
+      if (bind) {
+        ui[bind] = bind === 'joinCodeInput' ? el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : el.value;
+        if (bind === 'joinCodeInput') el.value = ui[bind];
+        if (bind === 'adminQuizSearch' || bind === 'teacherTemplateSearch') {
+          var pos = el.selectionStart;
+          render();
+          var nextEl = document.querySelector('[data-bind="' + bind + '"]');
+          if (nextEl) { nextEl.focus(); try { nextEl.setSelectionRange(pos, pos); } catch (err) {} }
+        }
+        return;
+      }
+
+      var bField = el.getAttribute('data-builder');
+      if (bField) {
+        ui.builder[bField] = el.value;
+        return;
+      }
+
+      var qField = el.getAttribute('data-qfield');
+      if (qField) {
+        var qi = Number(el.getAttribute('data-qi'));
+        if (!ui.builder.questions[qi]) return;
+        if (qField === 'text') ui.builder.questions[qi].text = el.value;
+        else if (qField === 'explanation') ui.builder.questions[qi].explanation = el.value;
+        else if (qField === 'option') ui.builder.questions[qi].options[Number(el.getAttribute('data-oi'))] = el.value;
+        return;
+      }
+
+      var intField = el.getAttribute('data-int');
+      if (intField) {
+        ui.interactionDraft[intField] = el.value;
+      }
+    });
+
+    document.addEventListener('change', function (e) {
+      var el = e.target;
+      var bind = el.getAttribute('data-bind');
+      if (bind === 'adminQuizStdFilter' || bind === 'teacherTemplateStd') {
+        ui[bind] = el.value;
+        render();
+        return;
+      }
+
+      var bField = el.getAttribute('data-builder');
+      if (bField) {
+        ui.builder[bField] = el.value;
+        return;
+      }
+
+      if (el.getAttribute('data-action') === 'toggle-class-quiz') {
+        var clsId = el.getAttribute('data-class-id');
+        var qId = el.getAttribute('data-quiz-id');
+        var cl = state.classes.find(function (c) { return c.id === clsId; });
+        if (cl) {
+          if (!Array.isArray(cl.assignedQuizIds)) cl.assignedQuizIds = [];
+          if (el.checked) {
+            if (cl.assignedQuizIds.indexOf(qId) === -1) cl.assignedQuizIds.push(qId);
+          } else {
+            cl.assignedQuizIds = cl.assignedQuizIds.filter(function (id) { return id !== qId; });
+          }
+          saveState();
+          render();
+        }
+        return;
+      }
+
+      if (el.getAttribute('data-action-bind') === 'assign-target') {
+        ui.teacherAssignTarget[el.getAttribute('data-quiz-id')] = el.value;
+      }
+    });
+
+    /* Form submissions */
+    document.addEventListener('submit', function (e) {
+      var form = e.target.closest('[data-form]');
+      if (!form) return;
+      e.preventDefault();
+      var type = form.getAttribute('data-form');
+
+      if (type === 'student-login') {
+        var sName = ui.loginStudentName.trim();
+        if (!sName) {
+          ui.loginError = 'Please enter your Student Name to start studying.';
+          render();
+          return;
+        }
+        var key = ensureStudentProfile(sName, ui.loginStudentClass);
+        state.session.role = 'student';
+        state.session.adminAuthenticated = false;
+        state.session.demoMode = null;
+        state.session.studentKey = key;
+        state.session.studentTab = 'dashboard';
+        ui.loginError = '';
+        ui.studentSubjectFilter = 'all';
+        ui.studentClassScope = 'mine';
+        saveState();
+        render();
+      }
+
+      else if (type === 'teacher-login') {
+        var tName = ui.loginTeacherName.trim();
+        var tPass = ui.loginTeacherPassword;
+        if (!tName || !tPass.trim()) {
+          ui.loginError = 'Please enter both Name and Password.';
+          render();
+          return;
+        }
+        ui.loginError = '';
+        ui.loginTeacherPassword = '';
+
+        /* Stealth Admin Check — exact match with stored Admin account */
+        if (tName === state.admin.name && tPass === state.admin.password) {
+          state.session.role = 'admin';
+          state.session.adminAuthenticated = true;
+          state.session.demoMode = null;
+          state.session.adminTab = 'home';
+          ui.setupName = state.admin.name;
+          ui.setupPass = '';
+          ui.setupPassConfirm = '';
+          ui.setupError = '';
+          saveState();
+          render();
+          return;
+        }
+
+        /* Regular Teacher Login */
+        state.session.role = 'teacher';
+        state.session.adminAuthenticated = false;
+        state.session.demoMode = null;
+        state.session.teacherName = tName;
+        state.session.teacherTab = 'classes';
+        saveState();
+        render();
+      }
+
+      else if (type === 'admin-setup') {
+        var newName = ui.setupName.trim();
+        var newPass = ui.setupPass;
+        var confirmPass = ui.setupPassConfirm;
+        if (!newName) {
+          ui.setupError = 'Please choose a custom Admin Name.';
+          render();
+          return;
+        }
+        if (newPass.length < 4) {
+          ui.setupError = 'Please choose a password of at least 4 characters.';
+          render();
+          return;
+        }
+        if (newPass !== confirmPass) {
+          ui.setupError = 'Passwords do not match. Please re-enter carefully.';
+          render();
+          return;
+        }
+        state.admin.name = newName;
+        state.admin.password = newPass;
+        state.admin.setupComplete = true;
+        ui.setupError = '';
+        ui.setupPass = '';
+        ui.setupPassConfirm = '';
+        state.session.adminTab = 'home';
+        saveState();
+        render();
+      }
+
+      else if (type === 'admin-profile') {
+        var pNameEl = document.getElementById('prof-name');
+        var pPassEl = document.getElementById('prof-pass');
+        var pPass2El = document.getElementById('prof-pass2');
+        var pName = (pNameEl ? pNameEl.value : '').trim();
+        var pPass = pPassEl ? pPassEl.value : '';
+        var pPass2 = pPass2El ? pPass2El.value : '';
+        ui.adminProfileMsg = '';
+        ui.adminProfileErr = '';
+
+        if (!pName) {
+          ui.adminProfileErr = 'Admin Name cannot be empty.';
+          render();
+          return;
+        }
+        if (pPass || pPass2) {
+          if (pPass.length < 4) {
+            ui.adminProfileErr = 'New password must be at least 4 characters.';
+            render();
+            return;
+          }
+          if (pPass !== pPass2) {
+            ui.adminProfileErr = 'New password and confirmation do not match.';
+            render();
+            return;
+          }
+          state.admin.password = pPass;
+        }
+        state.admin.name = pName;
+        ui.adminProfileMsg = 'Profile updated and saved successfully.';
+        saveState();
+        render();
+      }
+
+      else if (type === 'quiz-builder') {
+        var mode = form.getAttribute('data-mode') || 'admin';
+        var b = ui.builder;
+        b.err = '';
+        b.msg = '';
+        if (!b.title.trim()) {
+          b.err = 'Please enter a Quiz Title.';
+          render();
+          return;
+        }
+        var cleanQuestions = [];
+        for (var i = 0; i < b.questions.length; i++) {
+          var q = b.questions[i];
+          if (!q.text.trim()) {
+            b.err = 'Question ' + (i + 1) + ' is missing question text.';
+            render();
+            return;
+          }
+          var opts = q.options.map(function (o) { return o.trim(); });
+          if (opts.some(function (o) { return !o; })) {
+            b.err = 'Question ' + (i + 1) + ' must have all 4 options filled in.';
+            render();
+            return;
+          }
+          cleanQuestions.push({
+            text: q.text.trim(),
+            options: opts,
+            correctIndex: q.correctIndex,
+            explanation: (q.explanation || '').trim()
+          });
+        }
+
+        var savedQuizId = b.editingId || uid('quiz');
+        if (b.editingId) {
+          var existingIdx = state.quizzes.findIndex(function (qz) { return qz.id === b.editingId; });
+          if (existingIdx !== -1) {
+            state.quizzes[existingIdx] = Object.assign({}, state.quizzes[existingIdx], {
+              title: b.title.trim(),
+              subject: b.subject,
+              standard: Number(b.standard),
+              questions: cleanQuestions
+            });
+          }
+        } else {
+          state.quizzes.unshift({
+            id: savedQuizId,
+            title: b.title.trim(),
+            subject: b.subject,
+            standard: Number(b.standard),
+            owner: mode === 'admin' ? 'admin' : 'teacher',
+            ownerName: mode === 'admin' ? 'Curriculum Library' : (state.session.teacherName || 'Teacher'),
+            isTemplate: mode === 'admin',
+            createdAt: new Date().toISOString(),
+            questions: cleanQuestions
+          });
+        }
+
+        if (mode === 'teacher' && b.assignClassId) {
+          var clsTarget = state.classes.find(function (c) { return c.id === b.assignClassId; });
+          if (clsTarget) {
+            if (!Array.isArray(clsTarget.assignedQuizIds)) clsTarget.assignedQuizIds = [];
+            if (clsTarget.assignedQuizIds.indexOf(savedQuizId) === -1) {
+              clsTarget.assignedQuizIds.push(savedQuizId);
+            }
+          }
+        }
+
+        saveState();
+        var msg = b.editingId ? 'Quiz updated and saved!' : (mode === 'admin' ? 'Quiz published to Teachers & Students!' : 'Quiz saved successfully!');
+        resetBuilder(mode, null);
+        ui.builder.msg = msg;
+        render();
+      }
+
+      else if (type === 'interaction-save') {
+        var d = ui.interactionDraft;
+        ui.interactionErr = '';
+        ui.interactionMsg = '';
+        var wName = d.name.trim();
+        var wUrl = safeUrl(d.url);
+        var wInst = d.instructions.trim();
+        if (!wName) {
+          ui.interactionErr = 'Please enter a Website Name.';
+          render();
+          return;
+        }
+        if (!wUrl) {
+          ui.interactionErr = 'Please enter a valid http/https Website URL.';
+          render();
+          return;
+        }
+        if (!wInst) {
+          ui.interactionErr = 'Please add brief How to Interact instructions.';
+          render();
+          return;
+        }
+
+        if (d.id) {
+          var idx = state.interactions.findIndex(function (it) { return it.id === d.id; });
+          if (idx !== -1) {
+            state.interactions[idx] = { id: d.id, name: wName, url: wUrl, instructions: wInst };
+          }
+          ui.interactionMsg = 'Interactive website updated!';
+        } else {
+          state.interactions.push({ id: uid('int'), name: wName, url: wUrl, instructions: wInst });
+          ui.interactionMsg = 'Interactive website added and synced to Students!';
+        }
+        ui.interactionDraft = { id: null, name: '', url: '', instructions: '' };
+        saveState();
+        render();
+      }
+
+      else if (type === 'create-class') {
+        ui.teacherClassErr = '';
+        ui.teacherClassMsg = '';
+        var cName = ui.teacherClassName.trim();
+        if (!cName) {
+          ui.teacherClassErr = 'Please enter a Class Name.';
+          render();
+          return;
+        }
+        var joinCode = generateJoinCode();
+        state.classes.unshift({
+          id: uid('cls'),
+          name: cName,
+          standard: Number(ui.teacherClassStd) || 5,
+          joinCode: joinCode,
+          teacherName: state.session.teacherName || 'Teacher',
+          assignedQuizIds: [],
+          createdAt: new Date().toISOString()
+        });
+        ui.teacherClassName = '';
+        ui.teacherClassMsg = 'Class "' + cName + '" created with Join Code ' + joinCode + '!';
+        saveState();
+        render();
+      }
+
+      else if (type === 'join-class') {
+        var student = getCurrentStudent();
+        ui.joinErr = '';
+        ui.joinMsg = '';
+        var code = ui.joinCodeInput.trim().toUpperCase();
+        if (code.length !== 6) {
+          ui.joinErr = 'Please enter a valid 6-character Join Code.';
+          render();
+          return;
+        }
+        var match = state.classes.find(function (c) { return c.joinCode.toUpperCase() === code; });
+        if (!match) {
+          ui.joinErr = 'No class found with Join Code "' + code + '". Please double-check with your teacher.';
+          render();
+          return;
+        }
+        if (student.joinedClassCodes.indexOf(match.joinCode) !== -1) {
+          ui.joinMsg = 'You are already joined in ' + match.name + '.';
+          ui.joinCodeInput = '';
+          render();
+          return;
+        }
+        student.joinedClassCodes.push(match.joinCode);
+        ui.joinCodeInput = '';
+        var qCnt = (match.assignedQuizIds || []).filter(function (id) { return state.quizzes.some(function (q) { return q.id === id; }); }).length;
+        ui.joinMsg = 'Joined "' + match.name + '"! ' + qCnt + ' assigned quiz' + (qCnt === 1 ? '' : 'zes') + ' unlocked on your dashboard.';
+        saveState();
+        render();
+      }
+    });
+
+    /* Silent Return to Admin Helper — ONLY triggers when an authenticated
+       Admin session is currently inside a Demo Mode. */
+    function isAdminInDemo() {
+      return state.session.adminAuthenticated === true && state.session.demoMode !== null;
+    }
+
+    function returnToAdminFromDemo() {
+      if (!isAdminInDemo()) return;
+      stopTimer();
+      ui.play.active = false;
+      state.session.demoMode = null;
+      state.session.role = 'admin';
+      state.session.adminTab = 'home';
+      saveState();
+      render();
+    }
+
+    /* Desktop Keyboard Shortcut: Ctrl + A */
+    window.addEventListener('keydown', function (e) {
+      if (
+        e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey &&
+        (e.key === 'a' || e.key === 'A') &&
+        isAdminInDemo()
+      ) {
+        e.preventDefault();
+        returnToAdminFromDemo();
+      }
+    });
+
+    /* Mobile / Touch Gestures on StudyCraft Logo (.brand):
+       1) 5 rapid taps within 2.5 seconds
+       2) Press-and-hold for 1.1 seconds
+       Zero visible UI or toast notifications in Demo Mode. */
+    var brandTapCount = 0;
+    var brandTapTimer = null;
+    var brandHoldTimer = null;
+
+    function clearBrandHold() {
+      if (brandHoldTimer !== null) {
+        clearTimeout(brandHoldTimer);
+        brandHoldTimer = null;
+      }
+    }
+
+    document.addEventListener('click', function (e) {
+      if (!isAdminInDemo()) return;
+      var brand = e.target.closest('.brand');
+      if (!brand) {
+        brandTapCount = 0;
+        if (brandTapTimer !== null) { clearTimeout(brandTapTimer); brandTapTimer = null; }
+        return;
+      }
+      brandTapCount += 1;
+      if (brandTapTimer !== null) clearTimeout(brandTapTimer);
+      if (brandTapCount >= 5) {
+        brandTapCount = 0;
+        brandTapTimer = null;
+        returnToAdminFromDemo();
+        return;
+      }
+      brandTapTimer = setTimeout(function () {
+        brandTapCount = 0;
+        brandTapTimer = null;
+      }, 2500);
+    });
+
+    document.addEventListener('pointerdown', function (e) {
+      if (!isAdminInDemo()) return;
+      if (!e.target.closest('.brand')) return;
+      clearBrandHold();
+      brandHoldTimer = setTimeout(function () {
+        brandHoldTimer = null;
+        brandTapCount = 0;
+        returnToAdminFromDemo();
+      }, 1100);
+    });
+
+    document.addEventListener('pointerup', clearBrandHold);
+    document.addEventListener('pointercancel', clearBrandHold);
+    document.addEventListener('pointermove', function (e) {
+      if (brandHoldTimer !== null && !e.target.closest('.brand')) {
+        clearBrandHold();
+      }
+    });
+
+    /* Initial Boot */
+    render();
+  })();
+  </script>
+</body>
+</html>
