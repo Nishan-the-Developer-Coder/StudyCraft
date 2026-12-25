@@ -57,6 +57,8 @@ This project includes `.github/workflows/deploy.yml` and sets `base: '/StudyCraf
 ├── firestore.rules               # Firestore security rules
 ├── vite.config.ts                # Vite static build config (base: '/StudyCraft/')
 ├── package.json                  # Minimal dependencies (Firebase + Vite + TS/ESLint)
+├── public/sitemap.xml            # Sitemap for search engines
+├── public/robots.txt             # Crawler rules + sitemap reference
 ├── metadata.json                 # App metadata
 ├── README.md                     # Project overview and usage guide
 ├── CONTRIBUTING.md               # Guidelines for contributors
