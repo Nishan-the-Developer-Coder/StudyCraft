@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nishan-the-developer-coder.github.io/StudyCraft/sitemap.xml
