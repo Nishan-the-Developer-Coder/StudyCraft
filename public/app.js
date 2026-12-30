@@ -76,9 +76,7 @@
   function buildDefaultState() {
     return {
       admin: {
-        name: 'Admin_Teacher',
-        password: 'Admin@123',
-        setupComplete: false
+        displayName: ''
       },
       quizzes: [
         {
@@ -299,15 +297,23 @@
       }
       var parsed = JSON.parse(raw);
       var fallback = buildDefaultState();
+      var legacyDisplayName = (parsed.admin && typeof parsed.admin.displayName === 'string')
+        ? parsed.admin.displayName.trim().slice(0, 80)
+        : '';
+      var loadedSession = Object.assign({}, fallback.session, parsed.session || {});
+      /* Admin access is granted strictly after live Google verification — never persisted blindly. */
+      loadedSession.adminAuthenticated = false;
+      if (loadedSession.role === 'admin') loadedSession.role = null;
+      loadedSession.demoMode = null;
       return {
-        admin: Object.assign({}, fallback.admin, parsed.admin || {}),
+        admin: { displayName: legacyDisplayName },
         quizzes: Array.isArray(parsed.quizzes) ? parsed.quizzes : fallback.quizzes,
         studyNotes: Array.isArray(parsed.studyNotes) && parsed.studyNotes.length ? parsed.studyNotes : fallback.studyNotes,
         interactions: Array.isArray(parsed.interactions) ? parsed.interactions : fallback.interactions,
         classes: Array.isArray(parsed.classes) ? parsed.classes : [],
         students: parsed.students && typeof parsed.students === 'object' ? parsed.students : {},
         submissions: Array.isArray(parsed.submissions) ? parsed.submissions : [],
-        session: Object.assign({}, fallback.session, parsed.session || {})
+        session: loadedSession
       };
     } catch (e) {
       return buildDefaultState();
@@ -334,15 +340,8 @@
     loginPwVisible: false,
     loginError: '',
 
-    setupName: '',
-    setupPass: '',
-    setupPassConfirm: '',
-    setupPwVisible: false,
-    setupError: '',
-
     adminProfileMsg: '',
     adminProfileErr: '',
-    adminProfilePwVisible: false,
     adminQuizSearch: '',
     adminQuizStdFilter: 'all',
 
@@ -406,6 +405,7 @@
     cloud: {
       signedIn: false,
       uid: null,
+      email: null,
       displayName: null,
       photoURL: null,
       isAdmin: false,
@@ -908,9 +908,14 @@
           rightForm +
           '<div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(30,30,30,0.1);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
             '<span style="font-size:0.78rem;font-weight:700;color:var(--muted);">' + (ui.cloud.signedIn ? 'Synced as ' + esc(ui.cloud.displayName || 'Google User') : 'Optional cloud sync across devices:') + '</span>' +
-            (ui.cloud.signedIn
-              ? renderSyncChip()
-              : renderGoogleSignInBtn('Sync with Google', 'cloud-sign-in')) +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              (isCloudAdmin()
+                ? '<button type="button" class="btn btn-sm btn-yellow" data-action="open-admin-dashboard">Admin Dashboard</button>'
+                : '') +
+              (ui.cloud.signedIn
+                ? renderSyncChip()
+                : renderGoogleSignInBtn('Sync with Google', 'cloud-sign-in')) +
+            '</div>' +
           '</div>' +
         '</section>' +
       '</div>' +
@@ -918,42 +923,22 @@
   }
 
   /* =====================================================================
-     RENDER: ADMIN FIRST-TIME SETUP CARD
+     VERIFIED GOOGLE ADMIN HELPERS (No default credentials)
      ===================================================================== */
-  function renderAdminSetup() {
-    return '<main class="setup-stage">' +
-      '<div class="card card-lg setup-card">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap;">' +
-          renderBrandMark() +
-          '<span class="tag" style="background:var(--sun);">First-Time Setup</span>' +
-        '</div>' +
-        '<h1 style="font-size:1.65rem;font-weight:900;">Secure Your Admin Account</h1>' +
-        '<p class="section-sub" style="margin-bottom:20px;">Before entering the dashboard, choose a custom Admin Name and a new Password.</p>' +
-        '<form data-form="admin-setup" novalidate>' +
-          '<div class="field">' +
-            '<label class="field-label" for="adm-setup-name">Custom Admin Name</label>' +
-            '<input id="adm-setup-name" class="input" type="text" placeholder="e.g. Principal_Maya" value="' + esc(ui.setupName) + '" data-bind="setupName" autocomplete="off" />' +
-          '</div>' +
-          '<div class="field">' +
-            '<label class="field-label" for="adm-setup-pass">New Password</label>' +
-            '<div class="pw-wrap">' +
-              '<input id="adm-setup-pass" class="input" type="' + (ui.setupPwVisible ? 'text' : 'password') + '" placeholder="Create a new password (min 4 chars)" value="' + esc(ui.setupPass) + '" data-bind="setupPass" />' +
-              '<button type="button" class="pw-eye" data-action="toggle-setup-pw" aria-label="Show or hide password">' +
-                iconSvg(ui.setupPwVisible ? 'eye-off' : 'eye', 18) +
-              '</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="field">' +
-            '<label class="field-label" for="adm-setup-confirm">Confirm New Password</label>' +
-            '<input id="adm-setup-confirm" class="input" type="' + (ui.setupPwVisible ? 'text' : 'password') + '" placeholder="Re-enter your new password" value="' + esc(ui.setupPassConfirm) + '" data-bind="setupPassConfirm" />' +
-          '</div>' +
-          (ui.setupError ? '<div class="notice notice-err">' + esc(ui.setupError) + '</div>' : '') +
-          '<div style="display:flex;gap:10px;margin-top:8px;">' +
-            '<button type="submit" class="btn btn-yellow btn-lg">Save &amp; Enter Dashboard</button>' +
-          '</div>' +
-        '</form>' +
-      '</div>' +
-    '</main>';
+  function isCloudAdmin() {
+    return Boolean(
+      window.StudyCraftCloud &&
+      ui.cloud.signedIn &&
+      ui.cloud.emailVerified &&
+      ui.cloud.isAdmin === true
+    );
+  }
+
+  function getAdminDisplayName() {
+    var custom = (state.admin && typeof state.admin.displayName === 'string') ? state.admin.displayName.trim() : '';
+    if (custom) return custom;
+    if (ui.cloud && ui.cloud.displayName) return ui.cloud.displayName;
+    return 'Owner';
   }
 
   /* =====================================================================
@@ -1753,7 +1738,7 @@
 
     return '<section class="card card-tint-sun" style="margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">' +
       '<div>' +
-        '<h1 style="font-size:1.85rem;font-weight:900;">Hello, ' + esc(state.admin.name) + '</h1>' +
+        '<h1 style="font-size:1.85rem;font-weight:900;">Hello, ' + esc(getAdminDisplayName()) + '</h1>' +
         '<p class="section-sub">Manage curriculum quizzes, interactive study websites, teacher upload requests, and preview Teacher or Student experiences.</p>' +
         '<p style="font-size:0.8rem;font-weight:700;color:var(--muted);margin-top:6px;">Demo Mode exit: press Ctrl + A on a keyboard, or tap the StudyCraft logo 5 times (or hold it for 1 second) on phones.</p>' +
       '</div>' +
@@ -1892,31 +1877,31 @@
   }
 
   function renderAdminProfileTab() {
-    return '<div style="max-width:560px;margin:0 auto;">' +
+    var acctEmail = ui.cloud.email || 'Verified owner Google account';
+    var acctName = ui.cloud.displayName || 'StudyCraft Owner';
+    return '<div style="max-width:580px;margin:0 auto;">' +
       '<div class="card card-lg">' +
-        '<h1 style="font-size:1.55rem;font-weight:900;margin-bottom:4px;">Admin Profile</h1>' +
-        '<p class="section-sub" style="margin-bottom:18px;">Update your Admin Name and Password anytime. Changes persist automatically in browser storage.</p>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' +
+          '<h1 style="font-size:1.55rem;font-weight:900;">Admin Account</h1>' +
+          '<span class="tag" style="background:#D1FAE5;">Verified Google Owner</span>' +
+        '</div>' +
+        '<p class="section-sub" style="margin-bottom:18px;">Admin access is locked exclusively to your verified Google account. No default username or password credentials exist anywhere in the app.</p>' +
+        '<div class="card-flat" style="margin-bottom:18px;">' +
+          '<div style="font-weight:900;font-size:1rem;">' + esc(acctName) + '</div>' +
+          '<div style="font-size:0.86rem;font-weight:700;color:var(--muted);margin-top:2px;">' + esc(acctEmail) + '</div>' +
+          '<div style="font-size:0.78rem;font-weight:700;color:#059669;margin-top:6px;">Enforced by Firebase Authentication and Firestore Security Rules.</div>' +
+        '</div>' +
         '<form data-form="admin-profile" novalidate>' +
           '<div class="field">' +
-            '<label class="field-label" for="prof-name">Admin Name</label>' +
-            '<input id="prof-name" class="input" type="text" value="' + esc(state.admin.name) + '" autocomplete="off" />' +
-          '</div>' +
-          '<div class="field">' +
-            '<label class="field-label" for="prof-pass">New Password (leave blank to keep current)</label>' +
-            '<div class="pw-wrap">' +
-              '<input id="prof-pass" class="input" type="' + (ui.adminProfilePwVisible ? 'text' : 'password') + '" placeholder="Enter new password" />' +
-              '<button type="button" class="pw-eye" data-action="toggle-prof-pw" aria-label="Show or hide password">' +
-                iconSvg(ui.adminProfilePwVisible ? 'eye-off' : 'eye', 18) +
-              '</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="field">' +
-            '<label class="field-label" for="prof-pass2">Confirm New Password</label>' +
-            '<input id="prof-pass2" class="input" type="' + (ui.adminProfilePwVisible ? 'text' : 'password') + '" placeholder="Re-enter new password" />' +
+            '<label class="field-label" for="prof-name">Display Name (optional greeting &amp; author label)</label>' +
+            '<input id="prof-name" class="input" type="text" placeholder="' + esc(acctName) + '" value="' + esc(state.admin.displayName || '') + '" autocomplete="off" />' +
           '</div>' +
           (ui.adminProfileErr ? '<div class="notice notice-err">' + esc(ui.adminProfileErr) + '</div>' : '') +
           (ui.adminProfileMsg ? '<div class="notice notice-ok">' + esc(ui.adminProfileMsg) + '</div>' : '') +
-          '<button type="submit" class="btn btn-yellow btn-lg">Update Profile</button>' +
+          '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">' +
+            '<button type="submit" class="btn btn-yellow">Save Display Name</button>' +
+            '<button type="button" class="btn btn-soft" data-action="cloud-sign-out">Disconnect Google</button>' +
+          '</div>' +
         '</form>' +
       '</div>' +
     '</div>';
@@ -2910,8 +2895,15 @@
 
     if (!s.role) {
       html = renderLogin();
-    } else if (s.role === 'admin' && s.adminAuthenticated && !s.demoMode) {
-      html = state.admin.setupComplete ? renderAdminDashboard() : renderAdminSetup();
+    } else if (s.role === 'admin' && !s.demoMode) {
+      if (isCloudAdmin()) {
+        s.adminAuthenticated = true;
+        html = renderAdminDashboard();
+      } else {
+        s.role = null;
+        s.adminAuthenticated = false;
+        html = renderLogin();
+      }
     } else if (s.role === 'teacher') {
       html = renderTeacherDashboard();
     } else if (s.role === 'student') {
@@ -3077,11 +3069,15 @@
     } else if (action === 'toggle-login-pw') {
       ui.loginPwVisible = !ui.loginPwVisible;
       render();
-    } else if (action === 'toggle-setup-pw') {
-      ui.setupPwVisible = !ui.setupPwVisible;
-      render();
-    } else if (action === 'toggle-prof-pw') {
-      ui.adminProfilePwVisible = !ui.adminProfilePwVisible;
+    } else if (action === 'open-admin-dashboard') {
+      if (!isCloudAdmin()) return;
+      stopTimer();
+      ui.play.active = false;
+      state.session.role = 'admin';
+      state.session.adminAuthenticated = true;
+      state.session.demoMode = null;
+      state.session.adminTab = 'home';
+      saveState();
       render();
     }
 
@@ -3101,6 +3097,7 @@
 
     /* Admin Tabs & Demo Modes */
     else if (action === 'admin-tab') {
+      if (!isCloudAdmin()) return;
       state.session.adminTab = el.getAttribute('data-tab');
       ui.confirmDeleteId = null;
       ui.adminProfileMsg = '';
@@ -3117,10 +3114,12 @@
       saveState();
       render();
     } else if (action === 'admin-req-filter') {
+      if (!isCloudAdmin()) return;
       ui.adminReqFilter = el.getAttribute('data-val');
       ui.adminReqMsg = '';
       render();
     } else if (action === 'admin-approve-sub') {
+      if (!isCloudAdmin()) return;
       var appId = el.getAttribute('data-id');
       var appSub = state.submissions.find(function (s) { return s.id === appId; });
       if (appSub && appSub.status === 'pending') {
@@ -3217,6 +3216,7 @@
         render();
       }
     } else if (action === 'admin-reject-sub') {
+      if (!isCloudAdmin()) return;
       var rejId = el.getAttribute('data-id');
       var rejSub = state.submissions.find(function (s) { return s.id === rejId; });
       if (rejSub && rejSub.status === 'pending') {
@@ -3232,6 +3232,7 @@
         render();
       }
     } else if (action === 'enter-demo') {
+      if (!isCloudAdmin()) return;
       stopTimer();
       ui.play.active = false;
       var mode = el.getAttribute('data-demo');
@@ -3250,6 +3251,7 @@
       saveState();
       render();
     } else if (action === 'admin-edit-quiz') {
+      if (!isCloudAdmin()) return;
       var aq = state.quizzes.find(function (q) { return q.id === el.getAttribute('data-id'); });
       if (aq) {
         resetBuilder('admin', aq);
@@ -3306,6 +3308,7 @@
       saveState();
       render();
     } else if (action === 'delete-interaction-confirm') {
+      if (!isCloudAdmin()) return;
       var intId = el.getAttribute('data-id');
       state.interactions = state.interactions.filter(function (it) { return it.id !== intId; });
       if (ui.interactionDraft.id === intId) {
@@ -3996,22 +3999,7 @@
       ui.loginError = '';
       ui.loginTeacherPassword = '';
 
-      /* Stealth Admin Check — exact match with stored Admin account */
-      if (tName === state.admin.name && tPass === state.admin.password) {
-        state.session.role = 'admin';
-        state.session.adminAuthenticated = true;
-        state.session.demoMode = null;
-        state.session.adminTab = 'home';
-        ui.setupName = state.admin.name;
-        ui.setupPass = '';
-        ui.setupPassConfirm = '';
-        ui.setupError = '';
-        saveState();
-        render();
-        return;
-      }
-
-      /* Regular Teacher Login */
+      /* Regular Teacher Login — Admin access uses verified Google sign-in only. */
       state.session.role = 'teacher';
       state.session.adminAuthenticated = false;
       state.session.demoMode = null;
@@ -4021,72 +4009,21 @@
       render();
     }
 
-    else if (type === 'admin-setup') {
-      var newName = ui.setupName.trim();
-      var newPass = ui.setupPass;
-      var confirmPass = ui.setupPassConfirm;
-      if (!newName) {
-        ui.setupError = 'Please choose a custom Admin Name.';
-        render();
-        return;
-      }
-      if (newPass.length < 4) {
-        ui.setupError = 'Please choose a password of at least 4 characters.';
-        render();
-        return;
-      }
-      if (newPass !== confirmPass) {
-        ui.setupError = 'Passwords do not match. Please re-enter carefully.';
-        render();
-        return;
-      }
-      state.admin.name = newName;
-      state.admin.password = newPass;
-      state.admin.setupComplete = true;
-      ui.setupError = '';
-      ui.setupPass = '';
-      ui.setupPassConfirm = '';
-      state.session.adminTab = 'home';
-      saveState();
-      render();
-    }
-
     else if (type === 'admin-profile') {
+      if (!isCloudAdmin()) return;
       var pNameEl = document.getElementById('prof-name');
-      var pPassEl = document.getElementById('prof-pass');
-      var pPass2El = document.getElementById('prof-pass2');
-      var pName = (pNameEl ? pNameEl.value : '').trim();
-      var pPass = pPassEl ? pPassEl.value : '';
-      var pPass2 = pPass2El ? pPass2El.value : '';
+      var pName = (pNameEl ? pNameEl.value : '').trim().slice(0, 80);
       ui.adminProfileMsg = '';
       ui.adminProfileErr = '';
-
-      if (!pName) {
-        ui.adminProfileErr = 'Admin Name cannot be empty.';
-        render();
-        return;
-      }
-      if (pPass || pPass2) {
-        if (pPass.length < 4) {
-          ui.adminProfileErr = 'New password must be at least 4 characters.';
-          render();
-          return;
-        }
-        if (pPass !== pPass2) {
-          ui.adminProfileErr = 'New password and confirmation do not match.';
-          render();
-          return;
-        }
-        state.admin.password = pPass;
-      }
-      state.admin.name = pName;
-      ui.adminProfileMsg = 'Profile updated and saved successfully.';
+      state.admin = { displayName: pName };
+      ui.adminProfileMsg = 'Display name saved.';
       saveState();
       render();
     }
 
     else if (type === 'quiz-builder') {
-      var mode = form.getAttribute('data-mode') || 'admin';
+      var mode = form.getAttribute('data-mode') || 'teacher';
+      if (mode === 'admin' && !isCloudAdmin()) return;
       var b = ui.builder;
       b.err = '';
       b.msg = '';
@@ -4163,6 +4100,7 @@
     }
 
     else if (type === 'interaction-save') {
+      if (!isCloudAdmin()) return;
       var d = ui.interactionDraft;
       ui.interactionErr = '';
       ui.interactionMsg = '';
@@ -4313,6 +4251,7 @@
       nb.err = '';
       nb.msg = '';
       var mode = form.getAttribute('data-mode') === 'admin' ? 'admin' : 'teacher';
+      if (mode === 'admin' && !isCloudAdmin()) return;
       var titleVal = (nb.title || '').trim();
       var summaryVal = (nb.summary || '').trim();
       var cleanDefs = (nb.definitions || []).map(function (d) {
@@ -4355,7 +4294,7 @@
           subject: nb.subject || 'General Science',
           standard: Number(nb.standard) || 5,
           owner: mode === 'admin' ? 'admin' : 'teacher',
-          ownerName: mode === 'admin' ? (state.admin.name || 'Curriculum Library') : (state.session.teacherName || 'Teacher'),
+          ownerName: mode === 'admin' ? (getAdminDisplayName() || 'Curriculum Library') : (state.session.teacherName || 'Teacher'),
           isTemplate: mode === 'admin',
           summary: summaryVal,
           definitions: cleanDefs,
@@ -4377,7 +4316,7 @@
   /* Silent Return to Admin Helper — ONLY triggers when an authenticated
      Admin session is currently inside a Demo Mode. */
   function isAdminInDemo() {
-    return state.session.adminAuthenticated === true && state.session.demoMode !== null;
+    return isCloudAdmin() && state.session.demoMode !== null;
   }
 
   function returnToAdminFromDemo() {
@@ -4674,9 +4613,18 @@
     if (!window.StudyCraftCloud) return;
     window.StudyCraftCloud.signOutGoogle().then(function () {
       ui.cloud.authErr = '';
+      ui.cloud.email = null;
+      ui.cloud.isAdmin = false;
+      ui.cloud.emailVerified = false;
+      state.session.adminAuthenticated = false;
+      if (state.session.role === 'admin' || state.session.demoMode !== null) {
+        state.session.role = null;
+        state.session.demoMode = null;
+      }
       ui.classroom.courses = [];
       ui.classroom.selectedCourseId = '';
       ui.driveModal.files = [];
+      saveState();
       render();
     }).catch(function () {});
   }
@@ -4940,8 +4888,30 @@
         ui.cloud = Object.assign({}, ui.cloud, info);
         if (info.signedIn) {
           ui.cloud.authErr = '';
+          if (info.emailVerified && info.isAdmin) {
+            state.session.adminAuthenticated = true;
+            if (!prevSigned && !state.session.role) {
+              state.session.role = 'admin';
+              state.session.demoMode = null;
+              state.session.adminTab = 'home';
+            }
+          } else {
+            state.session.adminAuthenticated = false;
+            if (state.session.role === 'admin' || state.session.demoMode !== null) {
+              state.session.role = null;
+              state.session.demoMode = null;
+            }
+          }
+          saveState();
           if (!prevSigned) {
             cloudSafe('syncInitialMerge', state);
+          }
+        } else {
+          state.session.adminAuthenticated = false;
+          if (state.session.role === 'admin' || state.session.demoMode !== null) {
+            state.session.role = null;
+            state.session.demoMode = null;
+            saveState();
           }
         }
         render();

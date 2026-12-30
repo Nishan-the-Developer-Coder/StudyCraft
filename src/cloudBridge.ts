@@ -228,6 +228,7 @@ interface CloudSyncCallbacks {
   onAuthChange?: (info: {
     signedIn: boolean;
     uid: string | null;
+    email: string | null;
     displayName: string | null;
     photoURL: string | null;
     isAdmin: boolean;
@@ -295,7 +296,8 @@ function sanitizeId(raw: string, fallbackPrefix = 'item'): string {
 }
 
 function isUserAdmin(user: User | null): boolean {
-  return Boolean(user && user.emailVerified && user.email === ADMIN_EMAIL);
+  const email = (user?.email || '').trim().toLowerCase();
+  return Boolean(user && user.emailVerified && email === ADMIN_EMAIL.toLowerCase());
 }
 
 function buildProvider(includeGoogleApis = false): GoogleAuthProvider {
@@ -493,6 +495,7 @@ function emitAuthState(): void {
   callbacks.onAuthChange?.({
     signedIn: Boolean(currentUser),
     uid: currentUser?.uid || null,
+    email: currentUser?.email || null,
     displayName: currentUser?.displayName || null,
     photoURL: currentUser?.photoURL || null,
     isAdmin: isUserAdmin(currentUser),

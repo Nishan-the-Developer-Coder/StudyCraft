@@ -31,10 +31,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerified() && (
-        request.auth.token.email == 'nishansinghagomunda@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+      return isVerified() && request.auth.token.email == 'nishansinghagomunda@gmail.com';
     }
 
     function isValidSubject(subj) {
@@ -257,14 +254,6 @@ service cloud.firestore {
         (!('unlockedAccessories' in data) || (data.unlockedAccessories is list && data.unlockedAccessories.size() <= 30)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp && data.updatedAt == request.time;
-    }
-
-    // -----------------------------------------------------------------
-    // /admins/{uid} — Read-only bootstrap role check
-    // -----------------------------------------------------------------
-    match /admins/{uid} {
-      allow get: if isVerified() && isValidId(uid) && request.auth.uid == uid;
-      allow list, create, update, delete: if false;
     }
 
     // -----------------------------------------------------------------
