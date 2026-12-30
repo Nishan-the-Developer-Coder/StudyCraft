@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "StudyCraft Neo — Classes 1 to 8 Study Studio",
+  "short_name": "StudyCraft",
+  "description": "Offline-ready interactive study studio for Classes 1 to 8 with quizzes, study notes, flashcards, leaderboards, and daily streaks.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#FFD449",
+  "background_color": "#FDF8EE",
+  "icons": [
+    {
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

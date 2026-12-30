@@ -120,7 +120,9 @@ service cloud.firestore {
           'id', 'name', 'url', 'instructions', 'visibility', 'ownerUid', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'name', 'url', 'instructions', 'visibility', 'ownerUid', 'createdAt', 'updatedAt'
+          'id', 'name', 'url', 'instructions', 'visibility', 'ownerUid',
+          'standard', 'subject', 'chapter',
+          'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
@@ -128,6 +130,9 @@ service cloud.firestore {
         data.instructions is string && data.instructions.size() >= 1 && data.instructions.size() <= 1500 &&
         data.visibility == 'shared' &&
         data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        (!('standard' in data) || (data.standard is int && data.standard >= 0 && data.standard <= 8)) &&
+        (!('subject' in data) || (data.subject is string && data.subject.size() <= 40)) &&
+        (!('chapter' in data) || (data.chapter is string && data.chapter.size() <= 120)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp && data.updatedAt == request.time;
     }
@@ -223,7 +228,10 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'name', 'standard', 'ownerUid', 'avatar', 'joinedClassCodes',
           'points', 'totalAnswered', 'totalCorrect', 'currentStreak', 'bestStreak',
-          'difficulty', 'quizHistory', 'createdAt', 'updatedAt'
+          'difficulty', 'quizHistory',
+          'xp', 'dailyStreak', 'bestDailyStreak', 'lastStudyDate',
+          'totalTimeSec', 'timedAnswers', 'avgSpeedSec', 'unlockedAccessories',
+          'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
@@ -239,6 +247,14 @@ service cloud.firestore {
         data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 100000 &&
         data.difficulty is string && data.difficulty in ['easy', 'medium', 'hard'] &&
         data.quizHistory is list && data.quizHistory.size() <= 30 &&
+        (!('xp' in data) || (data.xp is int && data.xp >= 0 && data.xp <= 10000000)) &&
+        (!('dailyStreak' in data) || (data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 10000)) &&
+        (!('bestDailyStreak' in data) || (data.bestDailyStreak is int && data.bestDailyStreak >= 0 && data.bestDailyStreak <= 10000)) &&
+        (!('lastStudyDate' in data) || (data.lastStudyDate is string && data.lastStudyDate.size() <= 20)) &&
+        (!('totalTimeSec' in data) || (data.totalTimeSec is number && data.totalTimeSec >= 0 && data.totalTimeSec <= 10000000)) &&
+        (!('timedAnswers' in data) || (data.timedAnswers is int && data.timedAnswers >= 0 && data.timedAnswers <= 1000000)) &&
+        (!('avgSpeedSec' in data) || (data.avgSpeedSec is number && data.avgSpeedSec >= 0 && data.avgSpeedSec <= 300)) &&
+        (!('unlockedAccessories' in data) || (data.unlockedAccessories is list && data.unlockedAccessories.size() <= 30)) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp && data.updatedAt == request.time;
     }
@@ -311,7 +327,9 @@ service cloud.firestore {
         incoming().id == existing().id &&
         incoming().ownerUid == existing().ownerUid &&
         incoming().createdAt == existing().createdAt &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'url', 'instructions', 'updatedAt']);
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'url', 'instructions', 'standard', 'subject', 'chapter', 'updatedAt'
+        ]);
       allow delete: if isAdmin() && isValidId(siteId);
     }
 
@@ -382,7 +400,10 @@ service cloud.firestore {
         (existing().ownerUid == request.auth.uid || isAdmin()) &&
         incoming().diff(existing()).affectedKeys().hasOnly([
           'name', 'avatar', 'joinedClassCodes', 'points', 'totalAnswered',
-          'totalCorrect', 'currentStreak', 'bestStreak', 'difficulty', 'quizHistory', 'updatedAt'
+          'totalCorrect', 'currentStreak', 'bestStreak', 'difficulty', 'quizHistory',
+          'xp', 'dailyStreak', 'bestDailyStreak', 'lastStudyDate',
+          'totalTimeSec', 'timedAnswers', 'avgSpeedSec', 'unlockedAccessories',
+          'updatedAt'
         ]);
       allow delete: if isVerified() && isValidId(studentKey) &&
         (existing().ownerUid == request.auth.uid || isAdmin());

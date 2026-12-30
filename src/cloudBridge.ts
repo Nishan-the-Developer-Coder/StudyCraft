@@ -117,6 +117,9 @@ interface StudyInteraction {
   name: string;
   url: string;
   instructions: string;
+  standard?: number;
+  subject?: string;
+  chapter?: string;
   visibility?: string;
   ownerUid?: string;
   createdAt?: unknown;
@@ -200,6 +203,14 @@ interface StudyStudent {
   bestStreak: number;
   difficulty: 'easy' | 'medium' | 'hard';
   quizHistory: Array<Record<string, unknown>>;
+  xp?: number;
+  dailyStreak?: number;
+  bestDailyStreak?: number;
+  lastStudyDate?: string;
+  totalTimeSec?: number;
+  timedAnswers?: number;
+  avgSpeedSec?: number;
+  unlockedAccessories?: string[];
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -669,6 +680,9 @@ function startListeners(user: User, force = false): void {
             name: data.name,
             url: data.url,
             instructions: data.instructions,
+            standard: typeof data.standard === 'number' ? data.standard : 0,
+            subject: data.subject || '',
+            chapter: data.chapter || '',
             visibility: data.visibility,
             ownerUid: data.ownerUid,
             createdAt: safeTimestampToIso(data.createdAt),
@@ -922,6 +936,10 @@ async function saveInteraction(site: StudyInteraction): Promise<boolean> {
   if (!validUrl) return false;
   const docId = sanitizeId(site.id, 'int');
   const ref = doc(db, 'interactions', docId);
+  const stdRaw = Math.round(Number(site.standard) || 0);
+  const stdVal = stdRaw >= 1 && stdRaw <= 8 ? stdRaw : 0;
+  const subjVal = String(site.subject || '').trim().slice(0, 40);
+  const chapVal = String(site.chapter || '').trim().slice(0, 120);
   try {
     const snap = await getDoc(ref);
     if (!snap.exists()) {
@@ -930,6 +948,9 @@ async function saveInteraction(site: StudyInteraction): Promise<boolean> {
         name: String(site.name || 'Study Website').trim().slice(0, 120),
         url: validUrl,
         instructions: String(site.instructions || 'Explore the interactive activity.').trim().slice(0, 1500),
+        standard: stdVal,
+        subject: subjVal,
+        chapter: chapVal,
         visibility: 'shared',
         ownerUid: currentUser.uid,
         createdAt: serverTimestamp(),
@@ -940,6 +961,9 @@ async function saveInteraction(site: StudyInteraction): Promise<boolean> {
         name: String(site.name || 'Study Website').trim().slice(0, 120),
         url: validUrl,
         instructions: String(site.instructions || 'Explore the interactive activity.').trim().slice(0, 1500),
+        standard: stdVal,
+        subject: subjVal,
+        chapter: chapVal,
         updatedAt: serverTimestamp()
       });
     }
@@ -1177,6 +1201,18 @@ async function saveStudent(studentKeyRaw: string, student: StudyStudent): Promis
   const bestStreak = Math.max(currentStreak, Math.min(100000, Math.floor(Number(student.bestStreak) || 0)));
   const diff = student.difficulty === 'easy' || student.difficulty === 'hard' ? student.difficulty : 'medium';
   const quizHistory = Array.isArray(student.quizHistory) ? student.quizHistory.slice(0, 30) : [];
+  const xp = Math.max(0, Math.min(10000000, Math.floor(Number(student.xp) || 0)));
+  const dailyStreak = Math.max(0, Math.min(10000, Math.floor(Number(student.dailyStreak) || 0)));
+  const bestDailyStreak = Math.max(dailyStreak, Math.min(10000, Math.floor(Number(student.bestDailyStreak) || 0)));
+  const lastStudyDate = String(student.lastStudyDate || '').slice(0, 20);
+  const totalTimeSec = Math.max(0, Math.min(10000000, Number(student.totalTimeSec) || 0));
+  const timedAnswers = Math.max(0, Math.min(1000000, Math.floor(Number(student.timedAnswers) || 0)));
+  const avgSpeedSec = timedAnswers > 0
+    ? Math.max(0, Math.min(300, Math.round((totalTimeSec / timedAnswers) * 10) / 10))
+    : Math.max(0, Math.min(300, Number(student.avgSpeedSec) || 0));
+  const unlockedAccessories = Array.isArray(student.unlockedAccessories)
+    ? Array.from(new Set(student.unlockedAccessories.map((a) => String(a || '').slice(0, 40)))).slice(0, 30)
+    : [];
 
   try {
     const snap = await getDoc(ref);
@@ -1195,6 +1231,14 @@ async function saveStudent(studentKeyRaw: string, student: StudyStudent): Promis
         bestStreak,
         difficulty: diff,
         quizHistory,
+        xp,
+        dailyStreak,
+        bestDailyStreak,
+        lastStudyDate,
+        totalTimeSec,
+        timedAnswers,
+        avgSpeedSec,
+        unlockedAccessories,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
@@ -1206,7 +1250,13 @@ async function saveStudent(studentKeyRaw: string, student: StudyStudent): Promis
       const mergedCorrect = Math.min(mergedAnswered, Math.max(Number(existingData.totalCorrect) || 0, totalCorrect));
       const mergedPoints = Math.max(Number(existingData.points) || 0, points);
       const mergedBestStreak = Math.max(Number(existingData.bestStreak) || 0, bestStreak);
+      const mergedXp = Math.max(Number(existingData.xp) || 0, xp);
+      const mergedBestDaily = Math.max(Number(existingData.bestDailyStreak) || 0, bestDailyStreak);
       const mergedCodes = Array.from(new Set([...(Array.isArray(existingData.joinedClassCodes) ? existingData.joinedClassCodes : []), ...codes])).slice(0, 30);
+      const mergedUnlocked = Array.from(new Set([
+        ...(Array.isArray(existingData.unlockedAccessories) ? existingData.unlockedAccessories : []),
+        ...unlockedAccessories
+      ])).slice(0, 30);
 
       await updateDoc(ref, {
         name: String(student.name || existingData.name).trim().slice(0, 80),
@@ -1219,6 +1269,14 @@ async function saveStudent(studentKeyRaw: string, student: StudyStudent): Promis
         bestStreak: mergedBestStreak,
         difficulty: diff,
         quizHistory,
+        xp: mergedXp,
+        dailyStreak: Math.max(Number(existingData.dailyStreak) || 0, dailyStreak),
+        bestDailyStreak: mergedBestDaily,
+        lastStudyDate: lastStudyDate || String(existingData.lastStudyDate || '').slice(0, 20),
+        totalTimeSec: Math.max(Number(existingData.totalTimeSec) || 0, totalTimeSec),
+        timedAnswers: Math.max(Number(existingData.timedAnswers) || 0, timedAnswers),
+        avgSpeedSec,
+        unlockedAccessories: mergedUnlocked,
         updatedAt: serverTimestamp()
       });
     }
